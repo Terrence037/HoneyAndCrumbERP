@@ -38,6 +38,7 @@
     </Reference>
     <Reference Include="System" />
     <Reference Include="System.Core" />
+    <Reference Include="System.Windows.Forms.DataVisualization" />
     <Reference Include="System.Xml.Linq" />
     <Reference Include="System.Data.DataSetExtensions" />
     <Reference Include="Microsoft.CSharp" />
@@ -50,6 +51,60 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="ApiClient.cs" />
+    <Compile Include="frmBranches.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="frmBranches.Designer.cs">
+      <DependentUpon>frmBranches.cs</DependentUpon>
+    </Compile>
+    <Compile Include="frmBusinessIntelligence.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="frmBusinessIntelligence.Designer.cs">
+      <DependentUpon>frmBusinessIntelligence.cs</DependentUpon>
+    </Compile>
+    <Compile Include="frmClients.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="frmClients.Designer.cs">
+      <DependentUpon>frmClients.cs</DependentUpon>
+    </Compile>
+    <Compile Include="frmCustomers.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="frmCustomers.Designer.cs">
+      <DependentUpon>frmCustomers.cs</DependentUpon>
+    </Compile>
+    <Compile Include="frmDashboard.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="frmDashboard.Designer.cs">
+      <DependentUpon>frmDashboard.cs</DependentUpon>
+    </Compile>
+    <Compile Include="frmFinancials.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="frmFinancials.Designer.cs">
+      <DependentUpon>frmFinancials.cs</DependentUpon>
+    </Compile>
+    <Compile Include="frmHR.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="frmHR.Designer.cs">
+      <DependentUpon>frmHR.cs</DependentUpon>
+    </Compile>
+    <Compile Include="frmIngredients.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="frmIngredients.Designer.cs">
+      <DependentUpon>frmIngredients.cs</DependentUpon>
+    </Compile>
+    <Compile Include="frmLockedFeature.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="frmLockedFeature.Designer.cs">
+      <DependentUpon>frmLockedFeature.cs</DependentUpon>
+    </Compile>
     <Compile Include="frmLogin.cs">
       <SubType>Form</SubType>
     </Compile>
@@ -61,6 +116,60 @@
     </Compile>
     <Compile Include="frmMain.Designer.cs">
       <DependentUpon>frmMain.cs</DependentUpon>
+    </Compile>
+    <Compile Include="frmMenu.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="frmMenu.Designer.cs">
+      <DependentUpon>frmMenu.cs</DependentUpon>
+    </Compile>
+    <Compile Include="frmOperationalReports.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="frmOperationalReports.Designer.cs">
+      <DependentUpon>frmOperationalReports.cs</DependentUpon>
+    </Compile>
+    <Compile Include="frmOrderStatus.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="frmOrderStatus.Designer.cs">
+      <DependentUpon>frmOrderStatus.cs</DependentUpon>
+    </Compile>
+    <Compile Include="frmPayroll.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="frmPayroll.Designer.cs">
+      <DependentUpon>frmPayroll.cs</DependentUpon>
+    </Compile>
+    <Compile Include="frmRecordPayment.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="frmRecordPayment.Designer.cs">
+      <DependentUpon>frmRecordPayment.cs</DependentUpon>
+    </Compile>
+    <Compile Include="frmSales.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="frmSales.Designer.cs">
+      <DependentUpon>frmSales.cs</DependentUpon>
+    </Compile>
+    <Compile Include="frmStaffPermissions.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="frmStaffPermissions.Designer.cs">
+      <DependentUpon>frmStaffPermissions.cs</DependentUpon>
+    </Compile>
+    <Compile Include="frmSubscriptions.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="frmSubscriptions.Designer.cs">
+      <DependentUpon>frmSubscriptions.cs</DependentUpon>
+    </Compile>
+    <Compile Include="frmSuppliers.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="frmSuppliers.Designer.cs">
+      <DependentUpon>frmSuppliers.cs</DependentUpon>
     </Compile>
     <Compile Include="Program.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />

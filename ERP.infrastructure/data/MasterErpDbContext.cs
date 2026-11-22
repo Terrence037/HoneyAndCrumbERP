@@ -14,6 +14,7 @@ public class MasterErpDbContext : IdentityDbContext<ApplicationUser>
     public DbSet<Company> Companies => Set<Company>();
     public DbSet<CompanyDatabase> CompanyDatabases => Set<CompanyDatabase>();
     public DbSet<Device> Devices => Set<Device>();
+    public DbSet<UserPermission> UserPermissions => Set<UserPermission>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -81,6 +82,25 @@ public class MasterErpDbContext : IdentityDbContext<ApplicationUser>
                 .WithMany(c => c.Devices)
                 .HasForeignKey(d => d.CompanyId)
                 .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        builder.Entity<ApplicationUser>(entity =>
+        {
+            entity.HasOne(u => u.Company)
+                .WithMany()
+                .HasForeignKey(u => u.CompanyId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        builder.Entity<UserPermission>(entity =>
+        {
+            entity.HasKey(up => up.UserPermissionId);
+            entity.Property(up => up.ModuleName).IsRequired().HasMaxLength(80);
+            entity.HasIndex(up => new { up.UserId, up.ModuleName }).IsUnique();
+            entity.HasOne<ApplicationUser>()
+                .WithMany(u => u.UserPermissions)
+                .HasForeignKey(up => up.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
         });
     }
 }

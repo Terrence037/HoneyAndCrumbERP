@@ -11,4 +11,6 @@ public class Company
     public ICollection<Device> Devices { get; set; } = new List<Device>();
 
     public string SubscriptionPlan { get; set; } = "Micro"; // Micro, Small, Medium
+
+    public DateTime? ArchivedAt { get; set; }
 }

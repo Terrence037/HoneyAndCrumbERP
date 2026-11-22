@@ -9,6 +9,20 @@ namespace HoneyAndCrumb.Client
         {
             InitializeComponent();
             lblError.Text = string.Empty;
+            if (cboServer != null) cboServer.Visible = false;
+            if (lblServer != null) lblServer.Text = "Detecting connection...";
+            this.Load += frmLogin_Load;
+        }
+
+        private async void frmLogin_Load(object sender, EventArgs e)
+        {
+            bool online = await ApiClient.DetectConnectionAsync();
+            if (lblServer != null)
+            {
+                lblServer.Text = online
+                    ? "● Connected: Cloud Server"
+                    : "● Offline Mode: Using Local Backup";
+            }
         }
 
         private async void btnLogin_Click(object sender, EventArgs e)
@@ -20,6 +34,8 @@ namespace HoneyAndCrumb.Client
                 lblError.Text = "Please enter your username and password.";
                 return;
             }
+
+            await ApiClient.BackupCloudToLocalAsync(Session.CompanyId);
 
             btnLogin.Enabled = false;
             btnLogin.Text = "Signing in...";
@@ -46,7 +62,19 @@ namespace HoneyAndCrumb.Client
 
                 this.Hide();
                 var main = new frmMain();
-                main.FormClosed += (s, args) => this.Close();
+                main.FormClosed += (s, args) =>
+                {
+                    if (main.LoggedOut)
+                    {
+                        txtPassword.Clear();
+                        lblError.Text = string.Empty;
+                        this.Show();
+                    }
+                    else
+                    {
+                        this.Close();
+                    }
+                };
                 main.Show();
             }
             catch (Exception ex)

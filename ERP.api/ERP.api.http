@@ -1,4 +1,5 @@
 @baseUrl = https://localhost:7247
+@cloudUrl = http://honeycrumb.runasp.net
 
 ### 1. Prove Tenant A (Company 1) works
 GET {{baseUrl}}/test-tenant/1
@@ -8,18 +9,18 @@ POST {{baseUrl}}/companies
 Content-Type: application/json
 
 {
-  "companyCode": "COMP-B",
+  "companyCode": "",
   "companyName": "Honey & Crumb Tenant B"
 }
 
-### 3. Link Tenant B to db80678 (replace companyId if not 2)
+### 3. Link Tenant B to db80678 (replace companyId if needed)
 POST {{baseUrl}}/company-databases
 Content-Type: application/json
 
 {
-  "companyId": 3,
-  "serverName": "db80678.public.databaseasp.net,1433",
-  "databaseName": "db80678",
+  "companyId": 2,
+  "serverName": "(localdb)\\mssqllocaldb",
+  "databaseName": "HoneyCrumbTenantB",
   "credentialKey": "TenantB"
 }
 
@@ -33,25 +34,25 @@ Content-Type: application/json
   "deviceName": "Front Counter POS"
 }
 
-### 5. Add a product to Tenant A (Company 1)
+### 5. Add a product to Tenant A (auto-generates PRD-0001 + Category)
 POST {{baseUrl}}/tenant/1/products
 Content-Type: application/json
 
 {
-  "productCode": "BRD-01",
+  "productCode": "",
   "productName": "Sourdough Loaf",
-  "category": "Bread",
+  "categoryName": "Bread",
   "unitPrice": 180.00
 }
 
-### 6. Add a different product to Tenant B (Company 3)
-POST {{baseUrl}}/tenant/3/products
+### 6. Add a different product to Tenant B (auto-generates PRD-0001 + Category)
+POST {{baseUrl}}/tenant/2/products
 Content-Type: application/json
 
 {
-  "productCode": "CAK-01",
+  "productCode": "",
   "productName": "Honey Cake",
-  "category": "Cakes",
+  "categoryName": "Cakes",
   "unitPrice": 450.00
 }
 
@@ -59,12 +60,12 @@ Content-Type: application/json
 GET {{baseUrl}}/tenant/1/products
 
 ### 8. Verify isolation: Tenant B only shows Honey Cake
-GET {{baseUrl}}/tenant/3/products
+GET {{baseUrl}}/tenant/2/products
 
-### 9. Seed dev test users (run once)
+### 9. Seed local dev test users & companies (run once on Local)
 POST {{baseUrl}}/auth/seed-dev
 
-### 10. Test login endpoint
+### 10. Test local login endpoint
 POST {{baseUrl}}/auth/login
 Content-Type: application/json
 
@@ -73,3 +74,12 @@ Content-Type: application/json
   "username": "owner1",
   "password": "Owner123!"
 }
+
+### 11. Migrate Cloud Master + Tenant DBs (run after Publish)
+POST {{cloudUrl}}/company-databases/migrate-all
+
+### 12. Bootstrap Cloud COMP-A, COMP-B, and 4 users (run once)
+POST {{cloudUrl}}/auth/bootstrap
+
+### 13. Verify Cloud Tenant A works
+GET {{cloudUrl}}/test-tenant/1

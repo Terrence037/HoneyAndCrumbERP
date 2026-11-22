@@ -26,10 +26,15 @@ public class TenantDbContextFactory : ITenantDbContextFactory
         var dbInfo = await _resolver.ResolveAsync(companyId, cancellationToken)
             ?? throw new InvalidOperationException($"No active database configuration found for CompanyId {companyId}.");
 
+        var useWindowsAuth = string.Equals(
+            _configuration[$"TenantCredentials:{dbInfo.CredentialKey}:IntegratedSecurity"],
+            "true",
+            StringComparison.OrdinalIgnoreCase);
+
         var userId = _configuration[$"TenantCredentials:{dbInfo.CredentialKey}:UserId"];
         var password = _configuration[$"TenantCredentials:{dbInfo.CredentialKey}:Password"];
 
-        if (string.IsNullOrWhiteSpace(userId) || string.IsNullOrWhiteSpace(password))
+        if (!useWindowsAuth && (string.IsNullOrWhiteSpace(userId) || string.IsNullOrWhiteSpace(password)))
         {
             throw new InvalidOperationException($"Credentials missing for CredentialKey '{dbInfo.CredentialKey}'.");
         }
@@ -38,12 +43,20 @@ public class TenantDbContextFactory : ITenantDbContextFactory
         {
             DataSource = dbInfo.ServerName,
             InitialCatalog = dbInfo.DatabaseName,
-            UserID = userId,
-            Password = password,
             Encrypt = true,
             TrustServerCertificate = true,
             ConnectTimeout = 60
         };
+
+        if (useWindowsAuth)
+        {
+            connBuilder.IntegratedSecurity = true;
+        }
+        else
+        {
+            connBuilder.UserID = userId;
+            connBuilder.Password = password;
+        }
 
         var optionsBuilder = new DbContextOptionsBuilder<TenantErpDbContext>();
         optionsBuilder.UseSqlServer(connBuilder.ConnectionString, sql => sql.EnableRetryOnFailure());

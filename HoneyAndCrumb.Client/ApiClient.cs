@@ -1,4 +1,7 @@
 ﻿using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Net;
 using System.Net.Http;
 using System.Text;
 using System.Threading.Tasks;
@@ -8,34 +11,216 @@ namespace HoneyAndCrumb.Client
 {
     public static class ApiClient
     {
-        private static readonly HttpClient _http = new HttpClient
+        private static readonly HttpClient _http = new HttpClient { Timeout = TimeSpan.FromSeconds(15) };
+        private static readonly HttpClient _probe = new HttpClient { Timeout = TimeSpan.FromSeconds(3) };
+
+        private static readonly Uri CloudUri = new Uri("http://honeycrumb.runasp.net/");
+        private static readonly Uri LocalUri = new Uri("https://localhost:7247/");
+
+        private static readonly string QueuePath = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "HoneyAndCrumb",
+            "sync_queue.json");
+
+        public static bool IsOffline { get; private set; }
+        public static event Action StatusChanged;
+
+        private static Uri ActiveUri => IsOffline ? LocalUri : CloudUri;
+
+        public static async Task<bool> DetectConnectionAsync()
         {
-            BaseAddress = new Uri("https://localhost:7247/")
-        };
+            bool online = await IsCloudReachableAsync();
+            SetOffline(!online);
+            return online;
+        }
+
+        private static async Task<bool> IsCloudReachableAsync()
+        {
+            try
+            {
+                var res = await _probe.GetAsync(CloudUri);
+                return res.IsSuccessStatusCode;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        private static void SetOffline(bool offline)
+        {
+            if (IsOffline != offline)
+            {
+                IsOffline = offline;
+                StatusChanged?.Invoke();
+            }
+        }
+
+        public static int PendingSyncCount => LoadQueue().Count;
 
         public static async Task<T> GetAsync<T>(string relativeUrl)
         {
-            HttpResponseMessage response = await _http.GetAsync(relativeUrl);
-            string json = await response.Content.ReadAsStringAsync();
-
-            if (!response.IsSuccessStatusCode)
-                throw new Exception(string.Format("API error ({0}): {1}", (int)response.StatusCode, json));
-
-            return JsonConvert.DeserializeObject<T>(json);
+            try
+            {
+                return await SendAsync<T>(HttpMethod.Get, new Uri(ActiveUri, relativeUrl), null);
+            }
+            catch (Exception ex) when (!IsOffline && IsNetworkFailure(ex))
+            {
+                SetOffline(true);
+                return await SendAsync<T>(HttpMethod.Get, new Uri(LocalUri, relativeUrl), null);
+            }
         }
 
         public static async Task<TResponse> PostAsync<TRequest, TResponse>(string relativeUrl, TRequest body)
         {
             string payload = JsonConvert.SerializeObject(body);
-            StringContent content = new StringContent(payload, Encoding.UTF8, "application/json");
+            bool queueable = !relativeUrl.StartsWith("auth/", StringComparison.OrdinalIgnoreCase);
 
-            HttpResponseMessage response = await _http.PostAsync(relativeUrl, content);
+            try
+            {
+                var res = await SendAsync<TResponse>(HttpMethod.Post, new Uri(ActiveUri, relativeUrl), payload);
+                if (IsOffline && queueable) Enqueue("POST", relativeUrl, payload);
+                return res;
+            }
+            catch (Exception ex) when (!IsOffline && IsNetworkFailure(ex))
+            {
+                SetOffline(true);
+                var res = await SendAsync<TResponse>(HttpMethod.Post, new Uri(LocalUri, relativeUrl), payload);
+                if (queueable) Enqueue("POST", relativeUrl, payload);
+                return res;
+            }
+        }
+
+        public static async Task<TResponse> PutAsync<TRequest, TResponse>(string relativeUrl, TRequest body)
+        {
+            string payload = JsonConvert.SerializeObject(body);
+
+            try
+            {
+                var res = await SendAsync<TResponse>(HttpMethod.Put, new Uri(ActiveUri, relativeUrl), payload);
+                if (IsOffline) Enqueue("PUT", relativeUrl, payload);
+                return res;
+            }
+            catch (Exception ex) when (!IsOffline && IsNetworkFailure(ex))
+            {
+                SetOffline(true);
+                var res = await SendAsync<TResponse>(HttpMethod.Put, new Uri(LocalUri, relativeUrl), payload);
+                Enqueue("PUT", relativeUrl, payload);
+                return res;
+            }
+        }
+
+        public static async Task<string> ReconnectAndSyncAsync(int companyId)
+        {
+            if (!await IsCloudReachableAsync())
+            {
+                SetOffline(true);
+                return "Still offline — cannot reach cloud server.";
+            }
+
+            var queue = LoadQueue();
+            int synced = 0;
+            var remaining = new List<QueuedRequest>();
+
+            foreach (var item in queue)
+            {
+                try
+                {
+                    var req = new HttpRequestMessage(new HttpMethod(item.Method), new Uri(CloudUri, item.RelativeUrl));
+                    if (item.Payload != null)
+                        req.Content = new StringContent(item.Payload, Encoding.UTF8, "application/json");
+
+                    var resp = await _http.SendAsync(req);
+                    if (resp.IsSuccessStatusCode || resp.StatusCode == HttpStatusCode.Conflict)
+                        synced++;
+                    else
+                        remaining.Add(item);
+                }
+                catch
+                {
+                    remaining.Add(item);
+                }
+            }
+
+            SaveQueue(remaining);
+
+            // Refresh LocalDB backup from Cloud if signed into a tenant
+            if (companyId > 0)
+            {
+                try
+                {
+                    var snap = await SendAsync<object>(HttpMethod.Get, new Uri(CloudUri, string.Format("sync/tenant/{0}/export", companyId)), null);
+                    await SendAsync<object>(HttpMethod.Post, new Uri(LocalUri, string.Format("sync/tenant/{0}/import", companyId)), JsonConvert.SerializeObject(snap));
+                }
+                catch { }
+            }
+
+            SetOffline(false);
+            StatusChanged?.Invoke();
+
+            return remaining.Count == 0
+                ? string.Format("Connected to Cloud. Synced {0} offline change(s) and updated local backup.", synced)
+                : string.Format("Synced {0} change(s); {1} item(s) still pending.", synced, remaining.Count);
+        }
+
+        public static async Task BackupCloudToLocalAsync(int companyId)
+        {
+            if (IsOffline || companyId <= 0) return;
+            try
+            {
+                var snap = await SendAsync<object>(HttpMethod.Get, new Uri(CloudUri, string.Format("sync/tenant/{0}/export", companyId)), null);
+                await SendAsync<object>(HttpMethod.Post, new Uri(LocalUri, string.Format("sync/tenant/{0}/import", companyId)), JsonConvert.SerializeObject(snap));
+            }
+            catch { }
+        }
+
+        private static async Task<T> SendAsync<T>(HttpMethod method, Uri uri, string payload)
+        {
+            var req = new HttpRequestMessage(method, uri);
+            if (payload != null)
+                req.Content = new StringContent(payload, Encoding.UTF8, "application/json");
+
+            HttpResponseMessage response = await _http.SendAsync(req);
             string json = await response.Content.ReadAsStringAsync();
 
             if (!response.IsSuccessStatusCode)
                 throw new Exception(string.Format("API error ({0}): {1}", (int)response.StatusCode, json));
 
-            return JsonConvert.DeserializeObject<TResponse>(json);
+            return string.IsNullOrWhiteSpace(json) ? default(T) : JsonConvert.DeserializeObject<T>(json);
+        }
+
+        private static bool IsNetworkFailure(Exception ex) =>
+            ex is HttpRequestException || ex is TaskCanceledException;
+
+        private static void Enqueue(string method, string relativeUrl, string payload)
+        {
+            var list = LoadQueue();
+            list.Add(new QueuedRequest { Method = method, RelativeUrl = relativeUrl, Payload = payload });
+            SaveQueue(list);
+            StatusChanged?.Invoke();
+        }
+
+        private static List<QueuedRequest> LoadQueue()
+        {
+            try
+            {
+                if (!File.Exists(QueuePath)) return new List<QueuedRequest>();
+                return JsonConvert.DeserializeObject<List<QueuedRequest>>(File.ReadAllText(QueuePath)) ?? new List<QueuedRequest>();
+            }
+            catch { return new List<QueuedRequest>(); }
+        }
+
+        private static void SaveQueue(List<QueuedRequest> list)
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(QueuePath));
+            File.WriteAllText(QueuePath, JsonConvert.SerializeObject(list, Formatting.Indented));
+        }
+
+        private class QueuedRequest
+        {
+            public string Method { get; set; }
+            public string RelativeUrl { get; set; }
+            public string Payload { get; set; }
         }
     }
 }

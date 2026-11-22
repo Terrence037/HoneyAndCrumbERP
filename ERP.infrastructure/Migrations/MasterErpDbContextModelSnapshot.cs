@@ -30,6 +30,9 @@ namespace ERP.infrastructure.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("CompanyId"));
 
+                    b.Property<DateTime?>("ArchivedAt")
+                        .HasColumnType("datetime2");
+
                     b.Property<string>("CompanyCode")
                         .IsRequired()
                         .HasMaxLength(50)
@@ -130,6 +133,34 @@ namespace ERP.infrastructure.Migrations
                     b.ToTable("Devices");
                 });
 
+            modelBuilder.Entity("ERP.domain.entities.UserPermission", b =>
+                {
+                    b.Property<int>("UserPermissionId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("UserPermissionId"));
+
+                    b.Property<DateTime>("GrantedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ModuleName")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("UserPermissionId");
+
+                    b.HasIndex("UserId", "ModuleName")
+                        .IsUnique();
+
+                    b.ToTable("UserPermissions");
+                });
+
             modelBuilder.Entity("ERP.infrastructure.data.ApplicationUser", b =>
                 {
                     b.Property<string>("Id")
@@ -137,6 +168,9 @@ namespace ERP.infrastructure.Migrations
 
                     b.Property<int>("AccessFailedCount")
                         .HasColumnType("int");
+
+                    b.Property<DateTime?>("ArchivedAt")
+                        .HasColumnType("datetime2");
 
                     b.Property<int?>("CompanyId")
                         .HasColumnType("int");
@@ -176,10 +210,6 @@ namespace ERP.infrastructure.Migrations
                     b.Property<string>("PasswordHash")
                         .HasColumnType("nvarchar(max)");
 
-                    b.Property<string>("Permissions")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
                     b.Property<string>("PhoneNumber")
                         .HasColumnType("nvarchar(max)");
 
@@ -201,6 +231,8 @@ namespace ERP.infrastructure.Migrations
                         .HasColumnType("nvarchar(256)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("CompanyId");
 
                     b.HasIndex("NormalizedEmail")
                         .HasDatabaseName("EmailIndex");
@@ -368,6 +400,25 @@ namespace ERP.infrastructure.Migrations
                     b.Navigation("Company");
                 });
 
+            modelBuilder.Entity("ERP.domain.entities.UserPermission", b =>
+                {
+                    b.HasOne("ERP.infrastructure.data.ApplicationUser", null)
+                        .WithMany("UserPermissions")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("ERP.infrastructure.data.ApplicationUser", b =>
+                {
+                    b.HasOne("ERP.domain.entities.Company", "Company")
+                        .WithMany()
+                        .HasForeignKey("CompanyId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Company");
+                });
+
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>
                 {
                     b.HasOne("Microsoft.AspNetCore.Identity.IdentityRole", null)
@@ -422,6 +473,11 @@ namespace ERP.infrastructure.Migrations
             modelBuilder.Entity("ERP.domain.entities.Company", b =>
                 {
                     b.Navigation("Devices");
+                });
+
+            modelBuilder.Entity("ERP.infrastructure.data.ApplicationUser", b =>
+                {
+                    b.Navigation("UserPermissions");
                 });
 #pragma warning restore 612, 618
         }

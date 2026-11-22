@@ -1,0 +1,21 @@
+﻿namespace ERP.api.Dtos;
+
+public record ErpLoginRequest(string CompanyCode, string Username, string Password);
+public record CreateCompanyRequest(string? CompanyCode, string CompanyName, string? SubscriptionPlan = "Micro");
+public record UpdateSubscriptionRequest(string SubscriptionPlan, bool IsActive);
+public record CreateDeviceRequest(int CompanyId, string? DeviceCode, string DeviceName);
+public record CreateCompanyDatabaseRequest(int CompanyId, string ServerName, string DatabaseName, string CredentialKey);
+public record CreateCategoryRequest(string? CategoryCode, string CategoryName);
+public record CreateProductRequest(string? ProductCode, string ProductName, int? CategoryId, string? CategoryName, decimal UnitPrice);
+public record CreateCustomerRequest(string? CustomerCode, string CustomerName, string ContactNumber, string Email, string Address);
+public record CreateSupplierRequest(string? SupplierCode, string SupplierName, string ContactPerson, string ContactNumber, string Email, string Address);
+public record CreateStaffRequest(string Username, string Password, string FullName, string Role, List<string> Permissions);
+public record UpdatePermissionsRequest(string Role, List<string> Permissions, bool IsActive);
+public record UpsertInventoryRequest(int ProductId, decimal QuantityOnHand, decimal ReorderLevel);
+public record CreateBranchRequest(string? BranchCode, string BranchName, string Address, string ContactNumber);
+public record CreateEmployeeRequest(string? EmployeeCode, string FullName, string Position, decimal BaseSalary, int? BranchId);
+public record CreatePayrollRequest(int EmployeeId, string PayPeriod, decimal GrossPay, decimal Deductions);
+public record CreateOrderItemRequest(int ProductId, decimal Quantity);
+public record CreateOrderRequest(int CustomerId, int? BranchId, List<CreateOrderItemRequest> Items);
+public record UpdateOrderStatusRequest(string OrderStatus);
+public record CreatePaymentRequest(decimal Amount, string PaymentMethod, string ReferenceNumber);
