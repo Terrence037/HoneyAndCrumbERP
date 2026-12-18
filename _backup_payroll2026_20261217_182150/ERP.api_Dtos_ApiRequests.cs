@@ -1,0 +1,27 @@
+﻿namespace ERP.api.Dtos;
+
+public record ErpLoginRequest(string CompanyCode, string Username, string Password);
+public record CreateCompanyRequest(string? CompanyCode, string CompanyName, string? SubscriptionPlan = "Micro");
+public record UpdateSubscriptionRequest(string SubscriptionPlan, bool IsActive);
+public record CreateDeviceRequest(int CompanyId, string? DeviceCode, string DeviceName);
+public record CreateCompanyDatabaseRequest(int CompanyId, string ServerName, string DatabaseName, string CredentialKey);
+public record CreateCategoryRequest(string? CategoryCode, string CategoryName);
+public record CreateProductRequest(string? ProductCode, string ProductName, int? CategoryId, string? CategoryName, decimal UnitPrice);
+public record CreateCustomerRequest(string? CustomerCode, string CustomerName, string ContactNumber, string Email, string Address);
+public record CreateSupplierRequest(string? SupplierCode, string SupplierName, string ContactPerson, string ContactNumber, string Email, string Address);
+public record CreateStaffRequest(string Username, string Password, string FullName, string Role, List<string> Permissions, string? OverridePin = null);
+public record UpdatePermissionsRequest(string Role, List<string> Permissions, bool IsActive, string? OverridePin = null);
+public record UpsertInventoryRequest(int ProductId, decimal QuantityOnHand, decimal ReorderLevel);
+public record CreateBranchRequest(string? BranchCode, string BranchName, string Address, string ContactNumber);
+public record CreateEmployeeRequest(string? EmployeeCode, string FullName, string Position, decimal BaseSalary, int? BranchId);
+public record CreatePayrollRequest(int EmployeeId, string PayPeriod, decimal GrossPay, decimal Deductions);
+public record CreateOrderItemRequest(int ProductId, decimal Quantity);
+public record CreateOrderRequest(int CustomerId, int? BranchId, List<CreateOrderItemRequest> Items);
+public record UpdateOrderStatusRequest(string OrderStatus);
+public record CreatePaymentRequest(decimal Amount, string PaymentMethod, string ReferenceNumber);
+public record CreatePurchaseOrderRequest(int SupplierId, int ProductId, decimal Quantity, decimal UnitCost, bool ReceiveNow = true);
+public record CreateProductionBatchRequest(int ProductId, decimal QuantityProduced, decimal ProductionCost, string? Notes);
+public record VerifyOverrideRequest(int CompanyId, string AccessCode);
+public record UpdateOrderRequest(int CustomerId, int? BranchId, List<CreateOrderItemRequest> Items, string? OverrideAccessCode = null);
+public record UpdatePaymentRequest(decimal Amount, string PaymentMethod, string ReferenceNumber, string? OverrideAccessCode = null);
+public record UpdatePayrollRequest(string PayPeriod, decimal GrossPay, decimal Deductions, string Status, string? OverrideAccessCode = null);

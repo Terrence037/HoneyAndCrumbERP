@@ -9,19 +9,16 @@ namespace HoneyAndCrumb.Client
         {
             InitializeComponent();
             lblError.Text = string.Empty;
-            if (cboServer != null) cboServer.Visible = false;
-            if (lblServer != null) lblServer.Text = "Detecting connection...";
             this.Load += frmLogin_Load;
         }
 
-        private async void frmLogin_Load(object sender, EventArgs e)
+        private void frmLogin_Load(object sender, EventArgs e)
         {
-            bool online = await ApiClient.DetectConnectionAsync();
             if (lblServer != null)
             {
-                lblServer.Text = online
-                    ? "● Connected: Cloud Server"
-                    : "● Offline Mode: Using Local Backup";
+                lblServer.Text = ApiClient.IsOffline
+                    ? "● Offline Mode: Using Local Backup"
+                    : "● Connected: Cloud Server";
             }
         }
 
@@ -35,8 +32,6 @@ namespace HoneyAndCrumb.Client
                 return;
             }
 
-            await ApiClient.BackupCloudToLocalAsync(Session.CompanyId);
-
             btnLogin.Enabled = false;
             btnLogin.Text = "Signing in...";
 
@@ -44,21 +39,30 @@ namespace HoneyAndCrumb.Client
             {
                 var req = new LoginRequest
                 {
-                    CompanyCode = txtCompany.Text.Trim(),
+                    CompanyCode = "",
                     Username = txtUser.Text.Trim(),
                     Password = txtPassword.Text
                 };
 
-                var res = await ApiClient.PostAsync<LoginRequest, LoginResponse>("auth/login", req);
+                using (UiFeedback.ShowBusy(this, "Authenticating & syncing workspace..."))
+                {
+                    var res = await ApiClient.PostAsync<LoginRequest, LoginResponse>("auth/login", req);
 
-                Session.CompanyId = res.companyId;
-                Session.CompanyCode = res.companyCode;
-                Session.CompanyName = res.companyName;
-                Session.Username = res.username;
-                Session.FullName = res.fullName;
-                Session.Role = res.role;
-                Session.SubscriptionPlan = res.subscriptionPlan;
-                Session.SetPermissions(res.permissions);
+                    Session.UserId = res.userId;
+                    Session.CompanyId = res.companyId;
+                    Session.CompanyCode = res.companyCode;
+                    Session.CompanyName = res.companyName;
+                    Session.Username = res.username;
+                    Session.FullName = res.fullName;
+                    Session.Role = res.role;
+                    Session.BranchId = res.branchId;
+                    Session.BranchName = res.branchName;
+                    Session.SubscriptionPlan = res.subscriptionPlan;
+                    Session.SetPermissions(res.permissions);
+                    Session.SetAddOnModules(res.addOnModules);
+
+                    await ApiClient.BackupCloudToLocalAsync(Session.CompanyId);
+                }
 
                 this.Hide();
                 var main = new frmMain();
@@ -80,7 +84,7 @@ namespace HoneyAndCrumb.Client
             catch (Exception ex)
             {
                 lblError.Text = ex.Message.Contains("401")
-                    ? "Invalid company code, username, or password."
+                    ? "Invalid username or password."
                     : "Unable to sign in: " + ex.Message;
             }
             finally
@@ -99,14 +103,18 @@ namespace HoneyAndCrumb.Client
 
         private class LoginResponse
         {
+            public string userId { get; set; }
             public int companyId { get; set; }
             public string companyCode { get; set; }
             public string companyName { get; set; }
             public string username { get; set; }
             public string fullName { get; set; }
             public string role { get; set; }
+            public int? branchId { get; set; }
+            public string branchName { get; set; }
             public string subscriptionPlan { get; set; }
             public string[] permissions { get; set; }
+            public string[] addOnModules { get; set; }
         }
     }
 }

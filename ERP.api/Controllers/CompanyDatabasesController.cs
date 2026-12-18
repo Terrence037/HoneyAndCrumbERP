@@ -41,31 +41,43 @@ public class CompanyDatabasesController : ControllerBase
     [HttpGet("test-tenant/{companyId:int}")]
     public async Task<IActionResult> TestTenant(int companyId)
     {
-        await using var db = await _tenantFactory.CreateDbContextAsync(companyId);
-        var productCount = await db.Products.CountAsync(p => p.IsActive);
-        return Ok(new { companyId, productCount });
+        try
+        {
+            await using var db = await _tenantFactory.CreateDbContextAsync(companyId);
+            var productCount = await db.Products.CountAsync(p => p.IsActive);
+            return Ok(new { companyId, productCount });
+        }
+        catch (Exception ex)
+        {
+            return StatusCode(500, new { error = ex.Message, inner = ex.InnerException?.Message });
+        }
     }
 
     [HttpPost("company-databases/migrate-all")]
     public async Task<IActionResult> MigrateAll()
     {
-        await _masterDb.Database.MigrateAsync();
-
-        var companyIds = await _masterDb.CompanyDatabases
-            .AsNoTracking()
-            .Where(cd => cd.IsActive && cd.Company.IsActive)
-            .Select(cd => cd.CompanyId)
-            .Distinct()
-            .ToListAsync();
-
-        var migrated = new List<int>();
-        foreach (var companyId in companyIds)
+        try
         {
-            await using var db = await _tenantFactory.CreateDbContextAsync(companyId);
-            await db.Database.MigrateAsync();
-            migrated.Add(companyId);
-        }
+            var companyIds = await _masterDb.CompanyDatabases
+                .AsNoTracking()
+                .Where(cd => cd.IsActive && cd.Company.IsActive)
+                .Select(cd => cd.CompanyId)
+                .Distinct()
+                .ToListAsync();
 
-        return Ok(new { masterMigrated = true, migratedCompanyIds = migrated });
+            var migrated = new List<int>();
+            foreach (var companyId in companyIds)
+            {
+                await using var db = await _tenantFactory.CreateDbContextAsync(companyId);
+                await db.Database.MigrateAsync();
+                migrated.Add(companyId);
+            }
+
+            return Ok(new { migratedCompanyIds = migrated });
+        }
+        catch (Exception ex)
+        {
+            return StatusCode(500, new { error = ex.Message, inner = ex.InnerException?.Message });
+        }
     }
 }

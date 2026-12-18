@@ -58,6 +58,26 @@ public class SuppliersController : ControllerBase
         return Created($"/tenant/{companyId}/suppliers/{supplier.SupplierId}", supplier);
     }
 
+        [HttpPut("{supplierId:int}")]
+    public async Task<IActionResult> Update(int companyId, int supplierId, [FromBody] CreateSupplierRequest req)
+    {
+        if (string.IsNullOrWhiteSpace(req.SupplierName))
+            return BadRequest(new { message = "Supplier Name is required." });
+
+        await using var db = await _factory.CreateDbContextAsync(companyId);
+        var supplier = await db.Suppliers.FirstOrDefaultAsync(s => s.SupplierId == supplierId);
+        if (supplier is null) return NotFound();
+
+        supplier.SupplierName = req.SupplierName.Trim();
+        supplier.ContactPerson = (req.ContactPerson ?? string.Empty).Trim();
+        supplier.ContactNumber = (req.ContactNumber ?? string.Empty).Trim();
+        supplier.Email = (req.Email ?? string.Empty).Trim();
+        supplier.Address = (req.Address ?? string.Empty).Trim();
+
+        await db.SaveChangesAsync();
+        return Ok(supplier);
+    }
+
     [HttpPut("{supplierId:int}/archive")]
     public async Task<IActionResult> Archive(int companyId, int supplierId)
     {

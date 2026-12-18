@@ -4,6 +4,7 @@
     {
         private System.ComponentModel.IContainer components = null;
         private System.Windows.Forms.Label lblHeader;
+        private System.Windows.Forms.CheckBox chkShowArchived;
         private System.Windows.Forms.DataGridView gridEmployees;
         private System.Windows.Forms.GroupBox grpDetails;
         private System.Windows.Forms.Label lblCode;
@@ -17,7 +18,8 @@
         private System.Windows.Forms.Label lblBranch;
         private System.Windows.Forms.ComboBox cboBranch;
         private System.Windows.Forms.Button btnSave;
-        private System.Windows.Forms.Button btnClear;
+        private System.Windows.Forms.Button btnArchive;
+        private System.Windows.Forms.Button btnRestore;
         private System.Windows.Forms.Label lblStatus;
 
         protected override void Dispose(bool disposing)
@@ -29,10 +31,12 @@
         private void InitializeComponent()
         {
             this.lblHeader = new System.Windows.Forms.Label();
+            this.chkShowArchived = new System.Windows.Forms.CheckBox();
             this.gridEmployees = new System.Windows.Forms.DataGridView();
             this.grpDetails = new System.Windows.Forms.GroupBox();
             this.lblStatus = new System.Windows.Forms.Label();
-            this.btnClear = new System.Windows.Forms.Button();
+            this.btnRestore = new System.Windows.Forms.Button();
+            this.btnArchive = new System.Windows.Forms.Button();
             this.btnSave = new System.Windows.Forms.Button();
             this.cboBranch = new System.Windows.Forms.ComboBox();
             this.lblBranch = new System.Windows.Forms.Label();
@@ -48,27 +52,31 @@
             this.grpDetails.SuspendLayout();
             this.SuspendLayout();
 
-            this.lblHeader.AutoSize = true;
+            this.lblHeader.AutoSize = false;
             this.lblHeader.Dock = System.Windows.Forms.DockStyle.Top;
             this.lblHeader.Font = new System.Drawing.Font("Segoe UI", 16F, System.Drawing.FontStyle.Bold);
             this.lblHeader.ForeColor = System.Drawing.Color.FromArgb(25, 21, 12);
-            this.lblHeader.Padding = new System.Windows.Forms.Padding(0, 0, 0, 10);
+            this.lblHeader.Size = new System.Drawing.Size(968, 40);
             this.lblHeader.Text = "Human Resources — Employees";
+
+            this.chkShowArchived.AutoSize = true;
+            this.chkShowArchived.Dock = System.Windows.Forms.DockStyle.Top;
+            this.chkShowArchived.Font = new System.Drawing.Font("Segoe UI", 9.5F, System.Drawing.FontStyle.Bold);
+            this.chkShowArchived.ForeColor = System.Drawing.Color.FromArgb(101, 85, 48);
+            this.chkShowArchived.Padding = new System.Windows.Forms.Padding(0, 0, 0, 6);
+            this.chkShowArchived.Text = "Show archived employees";
+            this.chkShowArchived.CheckedChanged += new System.EventHandler(this.chkShowArchived_CheckedChanged);
 
             this.gridEmployees.Dock = System.Windows.Forms.DockStyle.Top;
             this.gridEmployees.MultiSelect = false;
-            this.gridEmployees.Name = "gridEmployees";
             this.gridEmployees.ReadOnly = true;
             this.gridEmployees.SelectionMode = System.Windows.Forms.DataGridViewSelectionMode.FullRowSelect;
-            this.gridEmployees.Size = new System.Drawing.Size(968, 270);
+            this.gridEmployees.Size = new System.Drawing.Size(968, 250);
 
             this.grpDetails.BackColor = System.Drawing.Color.FromArgb(255, 251, 247);
-            this.grpDetails.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.grpDetails.Font = new System.Drawing.Font("Segoe UI", 10.5F, System.Drawing.FontStyle.Bold);
-            this.grpDetails.ForeColor = System.Drawing.Color.FromArgb(25, 21, 12);
-            this.grpDetails.Text = "Employee Record";
             this.grpDetails.Controls.Add(this.lblStatus);
-            this.grpDetails.Controls.Add(this.btnClear);
+            this.grpDetails.Controls.Add(this.btnRestore);
+            this.grpDetails.Controls.Add(this.btnArchive);
             this.grpDetails.Controls.Add(this.btnSave);
             this.grpDetails.Controls.Add(this.cboBranch);
             this.grpDetails.Controls.Add(this.lblBranch);
@@ -80,16 +88,23 @@
             this.grpDetails.Controls.Add(this.lblName);
             this.grpDetails.Controls.Add(this.txtCode);
             this.grpDetails.Controls.Add(this.lblCode);
+            this.grpDetails.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.grpDetails.Font = new System.Drawing.Font("Segoe UI", 10.5F, System.Drawing.FontStyle.Bold);
+            this.grpDetails.ForeColor = System.Drawing.Color.FromArgb(25, 21, 12);
+            this.grpDetails.Text = "Employee Record";
 
             this.lblCode.AutoSize = true;
             this.lblCode.Font = new System.Drawing.Font("Segoe UI", 9.5F, System.Drawing.FontStyle.Bold);
             this.lblCode.ForeColor = System.Drawing.Color.FromArgb(101, 85, 48);
             this.lblCode.Location = new System.Drawing.Point(20, 34);
-            this.lblCode.Text = "Employee Code";
+            this.lblCode.Text = "Employee Code (Auto)";
 
+            this.txtCode.BackColor = System.Drawing.Color.FromArgb(255, 247, 238);
             this.txtCode.Font = new System.Drawing.Font("Segoe UI", 10F);
             this.txtCode.Location = new System.Drawing.Point(20, 54);
+            this.txtCode.ReadOnly = true;
             this.txtCode.Size = new System.Drawing.Size(160, 25);
+            this.txtCode.Text = "Auto-generated";
 
             this.lblName.AutoSize = true;
             this.lblName.Font = new System.Drawing.Font("Segoe UI", 9.5F, System.Drawing.FontStyle.Bold);
@@ -137,10 +152,15 @@
             this.btnSave.Text = "Save Employee";
             this.btnSave.Click += new System.EventHandler(this.btnSave_Click);
 
-            this.btnClear.Location = new System.Drawing.Point(192, 160);
-            this.btnClear.Size = new System.Drawing.Size(120, 38);
-            this.btnClear.Text = "Clear";
-            this.btnClear.Click += new System.EventHandler(this.btnClear_Click);
+            this.btnArchive.Location = new System.Drawing.Point(192, 160);
+            this.btnArchive.Size = new System.Drawing.Size(120, 38);
+            this.btnArchive.Text = "Archive";
+            this.btnArchive.Click += new System.EventHandler(this.btnArchive_Click);
+
+            this.btnRestore.Location = new System.Drawing.Point(324, 160);
+            this.btnRestore.Size = new System.Drawing.Size(120, 38);
+            this.btnRestore.Text = "Restore";
+            this.btnRestore.Click += new System.EventHandler(this.btnRestore_Click);
 
             this.lblStatus.AutoSize = true;
             this.lblStatus.Font = new System.Drawing.Font("Segoe UI", 9.5F, System.Drawing.FontStyle.Bold);
@@ -153,6 +173,7 @@
             this.ClientSize = new System.Drawing.Size(1000, 600);
             this.Controls.Add(this.grpDetails);
             this.Controls.Add(this.gridEmployees);
+            this.Controls.Add(this.chkShowArchived);
             this.Controls.Add(this.lblHeader);
             this.Name = "frmHR";
             this.Padding = new System.Windows.Forms.Padding(16);

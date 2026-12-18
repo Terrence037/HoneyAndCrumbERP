@@ -83,3 +83,99 @@ POST {{cloudUrl}}/auth/bootstrap
 
 ### 13. Verify Cloud Tenant A works
 GET {{cloudUrl}}/test-tenant/1
+
+### 1. Create COMP-A in Local Master DB
+POST {{baseUrl}}/companies
+Content-Type: application/json
+
+{5v
+  "companyCode": "COMP-A",
+  "companyName": "Honey & Crumb Tenant A",
+  "subscriptionPlan": "Micro"
+}
+
+### 2. Link COMP-A (Company 1) to LocalDB HoneyCrumbTenantA
+POST {{baseUrl}}/company-databases
+Content-Type: application/json
+
+{
+  "companyId": 1,
+  "serverName": "(localdb)\\mssqllocaldb",
+  "databaseName": "HoneyCrumbTenantA",
+  "credentialKey": "TenantA"
+}
+
+### 3. Create owner1 for COMP-A
+POST {{baseUrl}}/tenant/1/users
+Content-Type: application/json
+
+{
+  "username": "owner1",
+  "password": "Owner123!",
+  "fullName": "Tenant A Owner",
+  "role": "Owner",
+  "permissions": []
+}
+
+### 4. Create staffa with ONLY the 3 transaction modules
+POST {{baseUrl}}/tenant/1/users
+Content-Type: application/json
+
+{
+  "username": "staffa",
+  "password": "Staff123!",
+  "fullName": "Tenant A Cashier",
+  "role": "Staff",
+  "permissions": [
+    "Sales",
+    "Record payment",
+    "Operational reports"
+  ]
+}
+
+###
+POST http://honeycrumb.runasp.net/tenant/2/users
+Content-Type: application/json
+
+{
+  "username": "ownerb",
+  "password": "Owner123!",
+  "fullName": "Tenant B Owner",
+  "role": "Owner",
+  "permissions": []
+}
+
+### 1. Create COMP-C locally (note returned companyId!)
+POST https://localhost:7247/companies
+Content-Type: application/json
+
+{
+  "companyCode": "COMP-C",
+  "companyName": "Honey & Crumb Micro Express (COMP-C)",
+  "subscriptionPlan": "Micro"
+}
+
+### 2. Create staffc & ownerc locally (replace 3 with returned companyId if different)
+POST https://localhost:7247/tenant/3/users
+Content-Type: application/json
+
+{
+  "username": "staffc",
+  "password": "Staff123!",
+  "fullName": "Tenant C Cashier",
+  "role": "Staff",
+  "permissions": ["Sales", "Record payment", "Operational reports"]
+}
+
+###
+POST https://localhost:7247/tenant/3/users
+Content-Type: application/json
+
+{
+  "username": "ownerc",
+  "password": "Owner123!",
+  "fullName": "Tenant C Owner",
+  "role": "Owner",
+  "permissions": [],
+  "overridePin": "1234"
+}

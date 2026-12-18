@@ -13,45 +13,51 @@ public class AuthController : ControllerBase
 {
     private readonly MasterErpDbContext _masterDb;
     private readonly UserManager<ApplicationUser> _userManager;
-    private readonly IWebHostEnvironment _env;
+    private readonly IConfiguration _configuration;
 
     public AuthController(
         MasterErpDbContext masterDb,
         UserManager<ApplicationUser> userManager,
-        IWebHostEnvironment env)
+        IConfiguration configuration)
     {
         _masterDb = masterDb;
         _userManager = userManager;
-        _env = env;
+        _configuration = configuration;
     }
 
     [HttpPost("login")]
     public async Task<IActionResult> Login([FromBody] ErpLoginRequest req)
     {
-        ApplicationUser? user;
+        var username = req.Username.Trim();
+        var pinnedCode = _configuration["PinnedTenant:CompanyCode"];
+        var requestedCode = string.IsNullOrWhiteSpace(req.CompanyCode) ? pinnedCode : req.CompanyCode.Trim();
+
+        ApplicationUser? user = null;
         Company? company = null;
 
-        if (string.IsNullOrWhiteSpace(req.CompanyCode) ||
-            req.CompanyCode.Trim().Equals("ADMIN", StringComparison.OrdinalIgnoreCase))
+        if (!string.IsNullOrWhiteSpace(requestedCode) &&
+            !requestedCode.Equals("ADMIN", StringComparison.OrdinalIgnoreCase))
+        {
+            company = await _masterDb.Companies.AsNoTracking()
+                .FirstOrDefaultAsync(c => c.CompanyCode == requestedCode && c.IsActive);
+
+            if (company is not null)
+            {
+                user = await _masterDb.Users.FirstOrDefaultAsync(u =>
+                    u.CompanyId == company.CompanyId &&
+                    u.UserName == username &&
+                    u.IsActive);
+            }
+        }
+
+        // Allow SuperAdmin login with just username + password too
+        if (user is null)
         {
             user = await _masterDb.Users.FirstOrDefaultAsync(u =>
-                u.UserName == req.Username.Trim() &&
+                u.UserName == username &&
                 u.Role == "SuperAdmin" &&
                 u.IsActive);
-        }
-        else
-        {
-            var code = req.CompanyCode.Trim();
-            company = await _masterDb.Companies.AsNoTracking()
-                .FirstOrDefaultAsync(c => c.CompanyCode == code && c.IsActive);
-
-            if (company is null)
-                return Unauthorized();
-
-            user = await _masterDb.Users.FirstOrDefaultAsync(u =>
-                u.CompanyId == company.CompanyId &&
-                u.UserName == req.Username.Trim() &&
-                u.IsActive);
+            if (user is not null) company = null;
         }
 
         if (user is null || !await _userManager.CheckPasswordAsync(user, req.Password))
@@ -63,195 +69,56 @@ public class AuthController : ControllerBase
             .Select(p => p.ModuleName)
             .ToArrayAsync();
 
+        var addOnModules = company is null
+            ? Array.Empty<string>()
+            : await _masterDb.CompanyAddOns
+                .AsNoTracking()
+                .Where(a => a.CompanyId == company.CompanyId)
+                .Select(a => a.ModuleName)
+                .ToArrayAsync();
+
         return Ok(new
         {
+            userId = user.Id,
             companyId = company?.CompanyId ?? 0,
             companyCode = company?.CompanyCode ?? "ADMIN",
             companyName = company?.CompanyName ?? "Honey & Crumb Platform",
             username = user.UserName,
             fullName = user.FullName,
             role = user.Role,
+            branchId = user.BranchId,
+            branchName = string.IsNullOrWhiteSpace(user.BranchName) ? "(Main)" : user.BranchName,
             subscriptionPlan = company?.SubscriptionPlan ?? "Medium",
-            permissions
+            permissions,
+            addOnModules
         });
     }
 
-    [HttpPost("seed-dev")]
-    public async Task<IActionResult> SeedDev()
+    [HttpPost("verify-override")]
+    public async Task<IActionResult> VerifyOverride([FromBody] VerifyOverrideRequest req)
     {
-        if (!_env.IsDevelopment())
-            return NotFound();
+        if (string.IsNullOrWhiteSpace(req.AccessCode))
+            return Unauthorized(new { message = "Access code is required." });
 
-        var compA = await _masterDb.Companies.FirstOrDefaultAsync(c => c.CompanyCode == "COMP-A");
-        if (compA is null)
+        var code = req.AccessCode.Trim();
+        var approvers = await _masterDb.Users
+            .Where(u => u.CompanyId == req.CompanyId && u.IsActive && (u.Role == "Owner" || u.Role == "Manager"))
+            .ToListAsync();
+
+        foreach (var approver in approvers)
         {
-            compA = new Company
+            if (!string.IsNullOrWhiteSpace(approver.OverridePin) &&
+                string.Equals(approver.OverridePin, code, StringComparison.Ordinal))
             {
-                CompanyCode = "COMP-A",
-                CompanyName = "Honey & Crumb Tenant A",
-                SubscriptionPlan = "Medium",
-                IsActive = true,
-                CreatedAt = DateTime.UtcNow
-            };
-            _masterDb.Companies.Add(compA);
-            await _masterDb.SaveChangesAsync();
-
-            _masterDb.CompanyDatabases.Add(new CompanyDatabase
-            {
-                CompanyId = compA.CompanyId,
-                ServerName = "(localdb)\\mssqllocaldb",
-                DatabaseName = "HoneyCrumbTenantA",
-                CredentialKey = "TenantA",
-                IsActive = true
-            });
-            await _masterDb.SaveChangesAsync();
-        }
-
-        var compB = await _masterDb.Companies.FirstOrDefaultAsync(c => c.CompanyCode == "COMP-B");
-        if (compB is null)
-        {
-            compB = new Company
-            {
-                CompanyCode = "COMP-B",
-                CompanyName = "Honey & Crumb Tenant B",
-                SubscriptionPlan = "Micro",
-                IsActive = true,
-                CreatedAt = DateTime.UtcNow
-            };
-            _masterDb.Companies.Add(compB);
-            await _masterDb.SaveChangesAsync();
-
-            _masterDb.CompanyDatabases.Add(new CompanyDatabase
-            {
-                CompanyId = compB.CompanyId,
-                ServerName = "(localdb)\\mssqllocaldb",
-                DatabaseName = "HoneyCrumbTenantB",
-                CredentialKey = "TenantB",
-                IsActive = true
-            });
-            await _masterDb.SaveChangesAsync();
-        }
-
-        async Task EnsureUser(string username, string password, int? companyId, string fullName, string role, string[] perms)
-        {
-            var existing = await _userManager.FindByNameAsync(username);
-            if (existing is null)
-            {
-                existing = new ApplicationUser
-                {
-                    UserName = username,
-                    CompanyId = companyId,
-                    FullName = fullName,
-                    Role = role,
-                    IsActive = true
-                };
-                await _userManager.CreateAsync(existing, password);
+                return Ok(new { authorizedBy = approver.FullName, role = approver.Role });
             }
 
-            if (perms.Length > 0 && !await _masterDb.UserPermissions.AnyAsync(p => p.UserId == existing.Id))
+            if (await _userManager.CheckPasswordAsync(approver, code))
             {
-                foreach (var m in perms)
-                {
-                    _masterDb.UserPermissions.Add(new UserPermission { UserId = existing.Id, ModuleName = m });
-                }
-                await _masterDb.SaveChangesAsync();
+                return Ok(new { authorizedBy = approver.FullName, role = approver.Role });
             }
         }
 
-
-
-        await EnsureUser("superadmin", "Admin123!", null, "Developer Super Admin", "SuperAdmin", Array.Empty<string>());
-        await EnsureUser("owner1", "Owner123!", compA.CompanyId, "Tenant A Owner", "Owner", Array.Empty<string>());
-        await EnsureUser("manager1", "Manager123!", compA.CompanyId, "Tenant A Manager", "Manager",
-            new[] { "Dashboard", "Menu", "Customers", "Ingredients", "Supply chain", "Operational reports" });
-        await EnsureUser("staff1", "Staff123!", compA.CompanyId, "Tenant A Staff", "Staff",
-            new[] { "Dashboard", "Sales", "Record payment", "Track order status" });
-
-        return Ok(new { message = "Local companies and dev users seeded." });
-    }
-
-    [HttpPost("bootstrap")]
-    public async Task<IActionResult> BootstrapCloud()
-    {
-        if (await _masterDb.Users.AnyAsync())
-            return Conflict(new { message = "Already initialized." });
-
-        var compA = await _masterDb.Companies.FirstOrDefaultAsync(c => c.CompanyCode == "COMP-A");
-        if (compA is null)
-        {
-            compA = new Company
-            {
-                CompanyCode = "COMP-A",
-                CompanyName = "Honey & Crumb Tenant A",
-                SubscriptionPlan = "Micro",
-                IsActive = true,
-                CreatedAt = DateTime.UtcNow
-            };
-            _masterDb.Companies.Add(compA);
-            await _masterDb.SaveChangesAsync();
-
-            _masterDb.CompanyDatabases.Add(new CompanyDatabase
-            {
-                CompanyId = compA.CompanyId,
-                ServerName = "db80677.public.databaseasp.net,1433",
-                DatabaseName = "db80677",
-                CredentialKey = "TenantA",
-                IsActive = true
-            });
-            await _masterDb.SaveChangesAsync();
-        }
-
-        var compB = await _masterDb.Companies.FirstOrDefaultAsync(c => c.CompanyCode == "COMP-B");
-        if (compB is null)
-        {
-            compB = new Company
-            {
-                CompanyCode = "COMP-B",
-                CompanyName = "Honey & Crumb Tenant B",
-                SubscriptionPlan = "Micro",
-                IsActive = true,
-                CreatedAt = DateTime.UtcNow
-            };
-            _masterDb.Companies.Add(compB);
-            await _masterDb.SaveChangesAsync();
-
-            _masterDb.CompanyDatabases.Add(new CompanyDatabase
-            {
-                CompanyId = compB.CompanyId,
-                ServerName = "db80678.public.databaseasp.net,1433",
-                DatabaseName = "db80678",
-                CredentialKey = "TenantB",
-                IsActive = true
-            });
-            await _masterDb.SaveChangesAsync();
-        }
-
-        async Task EnsureUser(string username, string password, int? companyId, string fullName, string role, string[] perms)
-        {
-            var u = new ApplicationUser
-            {
-                UserName = username,
-                CompanyId = companyId,
-                FullName = fullName,
-                Role = role,
-                IsActive = true
-            };
-            await _userManager.CreateAsync(u, password);
-
-            foreach (var m in perms)
-            {
-                _masterDb.UserPermissions.Add(new UserPermission { UserId = u.Id, ModuleName = m });
-            }
-            await _masterDb.SaveChangesAsync();
-        }
-
-        await EnsureUser("superadmin", "Admin123!", null, "Developer Super Admin", "SuperAdmin", Array.Empty<string>());
-        await EnsureUser("owner1", "Owner123!", compA.CompanyId, "Tenant A Owner", "Owner", Array.Empty<string>());
-        await EnsureUser("manager1", "Manager123!", compA.CompanyId, "Tenant A Manager", "Manager",
-            new[] { "Dashboard", "Menu", "Customers", "Ingredients", "Supply chain", "Operational reports" });
-        await EnsureUser("staff1", "Staff123!", compA.CompanyId, "Tenant A Staff", "Staff",
-            new[] { "Dashboard", "Sales", "Record payment", "Track order status" });
-
-        return Ok(new { message = "Cloud Master bootstrapped successfully." });
+        return Unauthorized(new { message = "Invalid Manager or Admin access code." });
     }
 }

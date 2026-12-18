@@ -62,6 +62,37 @@ namespace ERP.infrastructure.Migrations
                     b.ToTable("Companies");
                 });
 
+            modelBuilder.Entity("ERP.domain.entities.CompanyAddOn", b =>
+                {
+                    b.Property<int>("CompanyAddOnId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("CompanyAddOnId"));
+
+                    b.Property<DateTime>("AddedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("CompanyId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ModuleName")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
+
+                    b.Property<decimal>("MonthlyPrice")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.HasKey("CompanyAddOnId");
+
+                    b.HasIndex("CompanyId", "ModuleName")
+                        .IsUnique();
+
+                    b.ToTable("CompanyAddOns");
+                });
+
             modelBuilder.Entity("ERP.domain.entities.CompanyDatabase", b =>
                 {
                     b.Property<int>("CompanyDatabaseId")
@@ -133,6 +164,57 @@ namespace ERP.infrastructure.Migrations
                     b.ToTable("Devices");
                 });
 
+            modelBuilder.Entity("ERP.domain.entities.SubscriptionPayment", b =>
+                {
+                    b.Property<int>("SubscriptionPaymentId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("SubscriptionPaymentId"));
+
+                    b.Property<string>("AddOnModules")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<decimal>("AddOnsPrice")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("BasePlanPrice")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int>("CompanyId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("PaidAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("PaymentMethod")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<string>("PlanName")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<string>("ReferenceNumber")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<decimal>("TotalAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.HasKey("SubscriptionPaymentId");
+
+                    b.HasIndex("CompanyId");
+
+                    b.ToTable("SubscriptionPayments");
+                });
+
             modelBuilder.Entity("ERP.domain.entities.UserPermission", b =>
                 {
                     b.Property<int>("UserPermissionId")
@@ -172,6 +254,13 @@ namespace ERP.infrastructure.Migrations
                     b.Property<DateTime?>("ArchivedAt")
                         .HasColumnType("datetime2");
 
+                    b.Property<int?>("BranchId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("BranchName")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<int?>("CompanyId")
                         .HasColumnType("int");
 
@@ -185,6 +274,9 @@ namespace ERP.infrastructure.Migrations
 
                     b.Property<bool>("EmailConfirmed")
                         .HasColumnType("bit");
+
+                    b.Property<int?>("EmployeeId")
+                        .HasColumnType("int");
 
                     b.Property<string>("FullName")
                         .IsRequired()
@@ -206,6 +298,10 @@ namespace ERP.infrastructure.Migrations
                     b.Property<string>("NormalizedUserName")
                         .HasMaxLength(256)
                         .HasColumnType("nvarchar(256)");
+
+                    b.Property<string>("OverridePin")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("PasswordHash")
                         .HasColumnType("nvarchar(max)");
@@ -378,6 +474,17 @@ namespace ERP.infrastructure.Migrations
                     b.ToTable("AspNetUserTokens", (string)null);
                 });
 
+            modelBuilder.Entity("ERP.domain.entities.CompanyAddOn", b =>
+                {
+                    b.HasOne("ERP.domain.entities.Company", "Company")
+                        .WithMany()
+                        .HasForeignKey("CompanyId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Company");
+                });
+
             modelBuilder.Entity("ERP.domain.entities.CompanyDatabase", b =>
                 {
                     b.HasOne("ERP.domain.entities.Company", "Company")
@@ -393,6 +500,17 @@ namespace ERP.infrastructure.Migrations
                 {
                     b.HasOne("ERP.domain.entities.Company", "Company")
                         .WithMany("Devices")
+                        .HasForeignKey("CompanyId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Company");
+                });
+
+            modelBuilder.Entity("ERP.domain.entities.SubscriptionPayment", b =>
+                {
+                    b.HasOne("ERP.domain.entities.Company", "Company")
+                        .WithMany()
                         .HasForeignKey("CompanyId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();

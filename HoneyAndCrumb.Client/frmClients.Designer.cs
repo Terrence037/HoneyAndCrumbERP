@@ -4,6 +4,7 @@
     {
         private System.ComponentModel.IContainer components = null;
         private System.Windows.Forms.Label lblHeader;
+        private System.Windows.Forms.CheckBox chkShowArchived;
         private System.Windows.Forms.DataGridView gridClients;
         private System.Windows.Forms.GroupBox grpClient;
         private System.Windows.Forms.Label lblCode;
@@ -20,7 +21,8 @@
         private System.Windows.Forms.TextBox txtCredKey;
         private System.Windows.Forms.Button btnCreateClient;
         private System.Windows.Forms.Button btnLinkDb;
-        private System.Windows.Forms.Button btnRefresh;
+        private System.Windows.Forms.Button btnArchive;
+        private System.Windows.Forms.Button btnRestore;
         private System.Windows.Forms.Label lblStatus;
 
         protected override void Dispose(bool disposing)
@@ -32,10 +34,12 @@
         private void InitializeComponent()
         {
             this.lblHeader = new System.Windows.Forms.Label();
+            this.chkShowArchived = new System.Windows.Forms.CheckBox();
             this.gridClients = new System.Windows.Forms.DataGridView();
             this.grpClient = new System.Windows.Forms.GroupBox();
             this.lblStatus = new System.Windows.Forms.Label();
-            this.btnRefresh = new System.Windows.Forms.Button();
+            this.btnRestore = new System.Windows.Forms.Button();
+            this.btnArchive = new System.Windows.Forms.Button();
             this.btnLinkDb = new System.Windows.Forms.Button();
             this.btnCreateClient = new System.Windows.Forms.Button();
             this.txtCredKey = new System.Windows.Forms.TextBox();
@@ -54,26 +58,31 @@
             this.grpClient.SuspendLayout();
             this.SuspendLayout();
 
-            this.lblHeader.AutoSize = true;
+            this.lblHeader.AutoSize = false;
             this.lblHeader.Dock = System.Windows.Forms.DockStyle.Top;
             this.lblHeader.Font = new System.Drawing.Font("Segoe UI", 16F, System.Drawing.FontStyle.Bold);
             this.lblHeader.ForeColor = System.Drawing.Color.FromArgb(25, 21, 12);
-            this.lblHeader.Location = new System.Drawing.Point(16, 16);
-            this.lblHeader.Padding = new System.Windows.Forms.Padding(0, 0, 0, 10);
+            this.lblHeader.Size = new System.Drawing.Size(968, 40);
             this.lblHeader.Text = "Manage Client Tenants";
 
+            this.chkShowArchived.AutoSize = true;
+            this.chkShowArchived.Dock = System.Windows.Forms.DockStyle.Top;
+            this.chkShowArchived.Font = new System.Drawing.Font("Segoe UI", 9.5F, System.Drawing.FontStyle.Bold);
+            this.chkShowArchived.ForeColor = System.Drawing.Color.FromArgb(101, 85, 48);
+            this.chkShowArchived.Padding = new System.Windows.Forms.Padding(0, 0, 0, 6);
+            this.chkShowArchived.Text = "Show archived clients";
+            this.chkShowArchived.CheckedChanged += new System.EventHandler(this.chkShowArchived_CheckedChanged);
+
             this.gridClients.Dock = System.Windows.Forms.DockStyle.Top;
-            this.gridClients.Location = new System.Drawing.Point(16, 56);
             this.gridClients.MultiSelect = false;
-            this.gridClients.Name = "gridClients";
             this.gridClients.ReadOnly = true;
             this.gridClients.SelectionMode = System.Windows.Forms.DataGridViewSelectionMode.FullRowSelect;
-            this.gridClients.Size = new System.Drawing.Size(968, 250);
-            this.gridClients.TabIndex = 1;
+            this.gridClients.Size = new System.Drawing.Size(968, 230);
 
             this.grpClient.BackColor = System.Drawing.Color.FromArgb(255, 251, 247);
             this.grpClient.Controls.Add(this.lblStatus);
-            this.grpClient.Controls.Add(this.btnRefresh);
+            this.grpClient.Controls.Add(this.btnRestore);
+            this.grpClient.Controls.Add(this.btnArchive);
             this.grpClient.Controls.Add(this.btnLinkDb);
             this.grpClient.Controls.Add(this.btnCreateClient);
             this.grpClient.Controls.Add(this.txtCredKey);
@@ -91,25 +100,17 @@
             this.grpClient.Dock = System.Windows.Forms.DockStyle.Fill;
             this.grpClient.Font = new System.Drawing.Font("Segoe UI", 10.5F, System.Drawing.FontStyle.Bold);
             this.grpClient.ForeColor = System.Drawing.Color.FromArgb(25, 21, 12);
-            this.grpClient.Location = new System.Drawing.Point(16, 306);
-            this.grpClient.Name = "grpClient";
-            this.grpClient.Padding = new System.Windows.Forms.Padding(16);
-            this.grpClient.Size = new System.Drawing.Size(968, 278);
-            this.grpClient.TabIndex = 2;
-            this.grpClient.TabStop = false;
             this.grpClient.Text = "Register Tenant & Link Cloud Database";
 
             this.lblCode.AutoSize = true;
             this.lblCode.Font = new System.Drawing.Font("Segoe UI", 9.5F, System.Drawing.FontStyle.Bold);
             this.lblCode.ForeColor = System.Drawing.Color.FromArgb(101, 85, 48);
             this.lblCode.Location = new System.Drawing.Point(20, 34);
-            this.lblCode.Text = "Company Code";
+            this.lblCode.Text = "Code (blank = Auto)";
 
             this.txtCode.Font = new System.Drawing.Font("Segoe UI", 10F);
             this.txtCode.Location = new System.Drawing.Point(20, 54);
-            this.txtCode.Name = "txtCode";
             this.txtCode.Size = new System.Drawing.Size(160, 25);
-            this.txtCode.TabIndex = 1;
 
             this.lblName.AutoSize = true;
             this.lblName.Font = new System.Drawing.Font("Segoe UI", 9.5F, System.Drawing.FontStyle.Bold);
@@ -119,9 +120,7 @@
 
             this.txtName.Font = new System.Drawing.Font("Segoe UI", 10F);
             this.txtName.Location = new System.Drawing.Point(200, 54);
-            this.txtName.Name = "txtName";
             this.txtName.Size = new System.Drawing.Size(300, 25);
-            this.txtName.TabIndex = 2;
 
             this.lblPlan.AutoSize = true;
             this.lblPlan.Font = new System.Drawing.Font("Segoe UI", 9.5F, System.Drawing.FontStyle.Bold);
@@ -133,9 +132,7 @@
             this.cboPlan.Font = new System.Drawing.Font("Segoe UI", 10F);
             this.cboPlan.Items.AddRange(new object[] { "Micro", "Small", "Medium" });
             this.cboPlan.Location = new System.Drawing.Point(520, 54);
-            this.cboPlan.Name = "cboPlan";
             this.cboPlan.Size = new System.Drawing.Size(160, 25);
-            this.cboPlan.TabIndex = 3;
 
             this.lblServer.AutoSize = true;
             this.lblServer.Font = new System.Drawing.Font("Segoe UI", 9.5F, System.Drawing.FontStyle.Bold);
@@ -145,9 +142,7 @@
 
             this.txtServer.Font = new System.Drawing.Font("Segoe UI", 10F);
             this.txtServer.Location = new System.Drawing.Point(20, 116);
-            this.txtServer.Name = "txtServer";
             this.txtServer.Size = new System.Drawing.Size(300, 25);
-            this.txtServer.TabIndex = 4;
 
             this.lblDbName.AutoSize = true;
             this.lblDbName.Font = new System.Drawing.Font("Segoe UI", 9.5F, System.Drawing.FontStyle.Bold);
@@ -157,9 +152,7 @@
 
             this.txtDbName.Font = new System.Drawing.Font("Segoe UI", 10F);
             this.txtDbName.Location = new System.Drawing.Point(340, 116);
-            this.txtDbName.Name = "txtDbName";
             this.txtDbName.Size = new System.Drawing.Size(160, 25);
-            this.txtDbName.TabIndex = 5;
 
             this.lblCredKey.AutoSize = true;
             this.lblCredKey.Font = new System.Drawing.Font("Segoe UI", 9.5F, System.Drawing.FontStyle.Bold);
@@ -169,36 +162,32 @@
 
             this.txtCredKey.Font = new System.Drawing.Font("Segoe UI", 10F);
             this.txtCredKey.Location = new System.Drawing.Point(520, 116);
-            this.txtCredKey.Name = "txtCredKey";
             this.txtCredKey.Size = new System.Drawing.Size(160, 25);
-            this.txtCredKey.TabIndex = 6;
 
             this.btnCreateClient.Location = new System.Drawing.Point(20, 164);
-            this.btnCreateClient.Name = "btnCreateClient";
             this.btnCreateClient.Size = new System.Drawing.Size(160, 38);
-            this.btnCreateClient.TabIndex = 7;
             this.btnCreateClient.Text = "Register Client";
             this.btnCreateClient.Click += new System.EventHandler(this.btnCreateClient_Click);
 
             this.btnLinkDb.Location = new System.Drawing.Point(192, 164);
-            this.btnLinkDb.Name = "btnLinkDb";
             this.btnLinkDb.Size = new System.Drawing.Size(210, 38);
-            this.btnLinkDb.TabIndex = 8;
             this.btnLinkDb.Text = "Link DB to Selected Client";
             this.btnLinkDb.Click += new System.EventHandler(this.btnLinkDb_Click);
 
-            this.btnRefresh.Location = new System.Drawing.Point(414, 164);
-            this.btnRefresh.Name = "btnRefresh";
-            this.btnRefresh.Size = new System.Drawing.Size(110, 38);
-            this.btnRefresh.TabIndex = 9;
-            this.btnRefresh.Text = "Refresh";
-            this.btnRefresh.Click += new System.EventHandler(this.btnRefresh_Click);
+            this.btnArchive.Location = new System.Drawing.Point(414, 164);
+            this.btnArchive.Size = new System.Drawing.Size(110, 38);
+            this.btnArchive.Text = "Archive";
+            this.btnArchive.Click += new System.EventHandler(this.btnArchive_Click);
+
+            this.btnRestore.Location = new System.Drawing.Point(536, 164);
+            this.btnRestore.Size = new System.Drawing.Size(110, 38);
+            this.btnRestore.Text = "Restore";
+            this.btnRestore.Click += new System.EventHandler(this.btnRestore_Click);
 
             this.lblStatus.AutoSize = true;
             this.lblStatus.Font = new System.Drawing.Font("Segoe UI", 9.5F, System.Drawing.FontStyle.Bold);
             this.lblStatus.ForeColor = System.Drawing.Color.FromArgb(101, 85, 48);
             this.lblStatus.Location = new System.Drawing.Point(20, 218);
-            this.lblStatus.Name = "lblStatus";
 
             this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
@@ -206,6 +195,7 @@
             this.ClientSize = new System.Drawing.Size(1000, 600);
             this.Controls.Add(this.grpClient);
             this.Controls.Add(this.gridClients);
+            this.Controls.Add(this.chkShowArchived);
             this.Controls.Add(this.lblHeader);
             this.Name = "frmClients";
             this.Padding = new System.Windows.Forms.Padding(16);

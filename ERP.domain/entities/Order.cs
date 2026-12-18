@@ -7,6 +7,8 @@ public class Order
     public int CustomerId { get; set; }
     public DateTime OrderDate { get; set; } = DateTime.UtcNow;
     public decimal TotalAmount { get; set; }
+    public decimal VatableSales { get; set; }
+    public decimal VatAmount { get; set; }
     public decimal PaidAmount { get; set; }
     public string OrderStatus { get; set; } = "Pending"; // Pending, Baking, Ready, Completed, Cancelled
     public string PaymentStatus { get; set; } = "Unpaid"; // Unpaid, Partial, Paid

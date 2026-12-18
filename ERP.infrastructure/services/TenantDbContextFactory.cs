@@ -23,21 +23,35 @@ public class TenantDbContextFactory : ITenantDbContextFactory
 
     public async Task<TenantErpDbContext> CreateDbContextAsync(int companyId, CancellationToken cancellationToken = default)
     {
-        var dbInfo = await _resolver.ResolveAsync(companyId, cancellationToken)
-            ?? throw new InvalidOperationException($"No active database configuration found for CompanyId {companyId}.");
+        TenantDatabaseInfo? dbInfo = null;
 
+        var pinnedServer = _configuration["PinnedTenant:ServerName"];
+        var pinnedDb = _configuration["PinnedTenant:DatabaseName"];
+        var pinnedKey = _configuration["PinnedTenant:CredentialKey"];
+
+        if (!string.IsNullOrWhiteSpace(pinnedServer) &&
+            !string.IsNullOrWhiteSpace(pinnedDb) &&
+            !string.IsNullOrWhiteSpace(pinnedKey))
+        {
+            dbInfo = new TenantDatabaseInfo
+            {
+                ServerName = pinnedServer.Trim(),
+                DatabaseName = pinnedDb.Trim(),
+                CredentialKey = pinnedKey.Trim()
+            };
+        }
+        else
+        {
+            dbInfo = await _resolver.ResolveAsync(companyId, cancellationToken)
+                ?? throw new InvalidOperationException($"No active database configuration found for CompanyId {companyId}.");
+        }
+
+        var userId = _configuration[$"TenantCredentials:{dbInfo.CredentialKey}:UserId"];
+        var password = _configuration[$"TenantCredentials:{dbInfo.CredentialKey}:Password"];
         var useWindowsAuth = string.Equals(
             _configuration[$"TenantCredentials:{dbInfo.CredentialKey}:IntegratedSecurity"],
             "true",
             StringComparison.OrdinalIgnoreCase);
-
-        var userId = _configuration[$"TenantCredentials:{dbInfo.CredentialKey}:UserId"];
-        var password = _configuration[$"TenantCredentials:{dbInfo.CredentialKey}:Password"];
-
-        if (!useWindowsAuth && (string.IsNullOrWhiteSpace(userId) || string.IsNullOrWhiteSpace(password)))
-        {
-            throw new InvalidOperationException($"Credentials missing for CredentialKey '{dbInfo.CredentialKey}'.");
-        }
 
         var connBuilder = new SqlConnectionStringBuilder
         {
@@ -48,14 +62,20 @@ public class TenantDbContextFactory : ITenantDbContextFactory
             ConnectTimeout = 60
         };
 
-        if (useWindowsAuth)
+        if (!string.IsNullOrWhiteSpace(userId) && !string.IsNullOrWhiteSpace(password))
+        {
+            connBuilder.IntegratedSecurity = false;
+            connBuilder.UserID = userId;
+            connBuilder.Password = password;
+            connBuilder.Pooling = false;
+        }
+        else if (useWindowsAuth)
         {
             connBuilder.IntegratedSecurity = true;
         }
         else
         {
-            connBuilder.UserID = userId;
-            connBuilder.Password = password;
+            throw new InvalidOperationException($"Credentials missing for CredentialKey '{dbInfo.CredentialKey}'.");
         }
 
         var optionsBuilder = new DbContextOptionsBuilder<TenantErpDbContext>();

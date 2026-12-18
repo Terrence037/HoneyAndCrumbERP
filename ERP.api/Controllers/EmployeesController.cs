@@ -72,6 +72,25 @@ public class EmployeesController : ControllerBase
         return Created($"/tenant/{companyId}/employees/{emp.EmployeeId}", emp);
     }
 
+    [HttpPut("{employeeId:int}")]
+    public async Task<IActionResult> Update(int companyId, int employeeId, [FromBody] UpdateEmployeeRequest req)
+    {
+        if (string.IsNullOrWhiteSpace(req.FullName) || req.BaseSalary < 0)
+            return BadRequest(new { message = "Valid Full Name and Base Salary are required." });
+
+        await using var db = await _factory.CreateDbContextAsync(companyId);
+        var emp = await db.Employees.FirstOrDefaultAsync(e => e.EmployeeId == employeeId);
+        if (emp is null) return NotFound();
+
+        emp.FullName = req.FullName.Trim();
+        emp.Position = req.Position.Trim();
+        emp.BaseSalary = req.BaseSalary;
+        emp.BranchId = req.BranchId;
+
+        await db.SaveChangesAsync();
+        return Ok(emp);
+    }
+
     [HttpPut("{employeeId:int}/archive")]
     public async Task<IActionResult> Archive(int companyId, int employeeId)
     {

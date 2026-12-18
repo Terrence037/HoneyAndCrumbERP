@@ -18,7 +18,14 @@ namespace HoneyAndCrumb.Client
             ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
+
+            using (var splash = new frmSplash())
+            {
+                splash.ShowDialog();
+            }
+
             Application.Run(new frmLogin());
+
         }
     }
 }

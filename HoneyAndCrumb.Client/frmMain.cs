@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Drawing;
 using System.Windows.Forms;
 
 namespace HoneyAndCrumb.Client
@@ -6,87 +7,196 @@ namespace HoneyAndCrumb.Client
     public partial class frmMain : Form
     {
         public bool LoggedOut { get; private set; }
+        private Button _activeNavButton;
+        private bool _sidebarCollapsed;
+        private readonly ToolTip _navTip = new ToolTip();
+
+        private class NavMeta
+        {
+            public bool Unlocked { get; set; }
+            public string FullText { get; set; }
+            public string ShortText { get; set; }
+        }
 
         public frmMain()
         {
             InitializeComponent();
-            var renderer = Theme.CreateMenuRenderer();
-            menuStrip1.Renderer = renderer;
-            statusStrip1.Renderer = renderer;
+            statusStrip1.Renderer = Theme.CreateMenuRenderer();
+            pnlNav.HorizontalScroll.Enabled = false;
+            pnlNav.HorizontalScroll.Visible = false;
+
+            _navTip.SetToolTip(btnToggleSidebar, "Collapse / Expand Sidebar");
+            _navTip.SetToolTip(btnSync, "Reconnect & Sync");
+            _navTip.SetToolTip(btnLogout, "Log Out");
 
             ApiClient.StatusChanged += UpdateConnectionBanner;
-            this.FormClosed += (s, args) => ApiClient.StatusChanged -= UpdateConnectionBanner;
+            this.FormClosed += (s, args) =>
+            {
+                ApiClient.StatusChanged -= UpdateConnectionBanner;
+                _navTip.Dispose();
+            };
         }
 
         private void frmMain_Load(object sender, EventArgs e)
         {
-            lblUser.Text = string.Format("Signed in: {0} ({1})", Session.FullName, Session.Role);
+            lblRoleBadge.Text = string.Format("{0}  •  {1}",
+                (Session.Role ?? "").ToUpperInvariant(),
+                (Session.SubscriptionPlan ?? "Micro").ToUpperInvariant());
+            lblUser.Text = string.Format("Signed in: {0} ({1})  •  Branch: {2}", Session.FullName, Session.Role, Session.BranchName ?? "(Main)");
             UpdateConnectionBanner();
+            BuildSidebarNavigation();
+        }
+
+        private void btnToggleSidebar_Click(object sender, EventArgs e)
+        {
+            _sidebarCollapsed = !_sidebarCollapsed;
+            pnlSidebar.Width = _sidebarCollapsed ? 62 : 250;
+            lblBrandName.Visible = !_sidebarCollapsed;
+            lblRoleBadge.Visible = !_sidebarCollapsed;
+            btnToggleSidebar.Location = _sidebarCollapsed ? new Point(14, 18) : new Point(206, 12);
+
+            btnSync.Text = _sidebarCollapsed ? "⟳" : "Reconnect & Sync";
+            btnLogout.Text = _sidebarCollapsed ? "⎋" : "Log Out";
+
+            foreach (Control c in pnlNav.Controls)
+            {
+                if (c is Button btn && btn.Tag is NavMeta meta)
+                {
+                    btn.Width = _sidebarCollapsed ? 42 : 210;
+                    btn.Text = _sidebarCollapsed ? meta.ShortText : meta.FullText;
+                    btn.TextAlign = _sidebarCollapsed ? ContentAlignment.MiddleCenter : ContentAlignment.MiddleLeft;
+                    btn.Padding = _sidebarCollapsed ? new Padding(0) : new Padding(10, 0, 8, 0);
+                }
+            }
+        }
+
+        private void BuildSidebarNavigation()
+        {
+            pnlNav.Controls.Clear();
 
             bool isSuperAdmin = string.Equals(Session.Role, "SuperAdmin", StringComparison.OrdinalIgnoreCase);
             bool isOwner = string.Equals(Session.Role, "Owner", StringComparison.OrdinalIgnoreCase);
 
-            bool CanRoleSeeTenantModule(string module)
+            bool CanRoleSeeTenant(string module)
             {
                 if (isSuperAdmin) return false;
                 if (isOwner) return true;
                 return Session.Permissions.Contains(module);
             }
 
-            void SetMenu(ToolStripMenuItem item, string module, string label, bool roleVisible)
+            if (isSuperAdmin)
             {
-                item.Visible = roleVisible;
-                if (!roleVisible) return;
-
-                if (!isSuperAdmin && !Session.PlanIncludes(module))
-                {
-                    item.Text = "🔒 " + label;
-                    item.ForeColor = Theme.Camel;
-                }
-                else
-                {
-                    item.Text = label;
-                    item.ForeColor = Theme.Cream;
-                }
-            }
-
-            SetMenu(menuDashboard, "Dashboard", "Dashboard", isSuperAdmin || CanRoleSeeTenantModule("Dashboard"));
-            SetMenu(menuSales, "Sales", "Sales", CanRoleSeeTenantModule("Sales"));
-            SetMenu(menuPayment, "Record payment", "Record payment", CanRoleSeeTenantModule("Record payment"));
-            SetMenu(menuOrderStatus, "Track order status", "Order status", CanRoleSeeTenantModule("Track order status"));
-            SetMenu(menuCustomers, "Customers", "Customers", CanRoleSeeTenantModule("Customers"));
-            SetMenu(menuMenu, "Menu", "Menu", CanRoleSeeTenantModule("Menu"));
-            SetMenu(menuIngredients, "Ingredients", "Ingredients", CanRoleSeeTenantModule("Ingredients"));
-            SetMenu(menuSupplyChain, "Supply chain", "Supply chain", CanRoleSeeTenantModule("Supply chain"));
-            SetMenu(menuOpReports, "Operational reports", "Reports", CanRoleSeeTenantModule("Operational reports"));
-            SetMenu(menuBI, "Business intelligence", "Business intelligence", isSuperAdmin || CanRoleSeeTenantModule("Business intelligence"));
-            SetMenu(menuHR, "Human resource", "HR", CanRoleSeeTenantModule("Human resource"));
-            SetMenu(menuPayroll, "Payroll", "Payroll", CanRoleSeeTenantModule("Payroll"));
-            SetMenu(menuFinancials, "Financial statements", "Financials", CanRoleSeeTenantModule("Financial statements"));
-            SetMenu(menuBranching, "Branching", "Branches", CanRoleSeeTenantModule("Branching"));
-
-            menuStaffPerms.Visible = isOwner;
-            menuClients.Visible = isSuperAdmin;
-            menuSubscriptions.Visible = isSuperAdmin;
-
-            if (Session.CanAccess("Dashboard"))
-            {
-                OpenChildForm(new frmDashboard());
-            }
-            else if (CanRoleSeeTenantModule("Sales") && Session.PlanIncludes("Sales"))
-            {
-                OpenChildForm(new frmSales());
-            }
-        }
-
-        private void OpenModule(string moduleName, string requiredPlan, Func<Form> createForm)
-        {
-            if (!Session.CanAccess(moduleName))
-            {
-                OpenChildForm(new frmLockedFeature(moduleName, requiredPlan));
+                AddNavButton("Dashboard", "DB", "Dashboard", "Platform", () => new frmDashboard(), true);
+                AddNavButton("Manage Clients", "CL", "Manage clients", "Platform", () => new frmClients(), true);
+                AddNavButton("Subscriptions", "SB", "Subscriptions", "Platform", () => new frmSubscriptions(), true);
+                AddNavButton("Business Intelligence", "BI", "Business intelligence", "Platform", () => new frmBusinessIntelligence(), true);
+                SelectFirstNavButton();
                 return;
             }
-            OpenChildForm(createForm());
+
+            AddNavButton("Dashboard", "DB", "Dashboard", "Small", () => new frmDashboard(), CanRoleSeeTenant("Dashboard"));
+            AddNavButton("Take Order (Sales)", "POS", "Sales", "Micro", () => new frmSales(), CanRoleSeeTenant("Sales"));
+            AddNavButton("Record Payment", "PAY", "Record payment", "Micro", () => new frmRecordPayment(), CanRoleSeeTenant("Record payment"));
+            AddNavButton("Track Order Status", "ORD", "Track order status", "Micro", () => new frmOrderStatus(), CanRoleSeeTenant("Track order status"));
+            AddNavButton("Operational Reports", "RPT", "Operational reports", "Micro", () => new frmOperationalReports(), CanRoleSeeTenant("Operational reports"));
+            AddNavButton("Menu && Categories", "MNU", "Menu", "Micro", () => new frmMenu(), CanRoleSeeTenant("Menu"));
+            AddNavButton("Customers", "CUS", "Customers", "Micro", () => new frmCustomers(), CanRoleSeeTenant("Customers"));
+            AddNavButton("Ingredients && Stock", "INV", "Ingredients", "Micro", () => new frmIngredients(), CanRoleSeeTenant("Ingredients"));
+            AddNavButton("Supply Chain", "SUP", "Supply chain", "Small", () => new frmSuppliers(), CanRoleSeeTenant("Supply chain"));
+            AddNavButton("Business Intelligence", "BI", "Business intelligence", "Small", () => new frmBusinessIntelligence(), CanRoleSeeTenant("Business intelligence"));
+            AddNavButton("Payroll", "PRL", "Payroll", "Small", () => new frmPayroll(), CanRoleSeeTenant("Payroll"));
+            AddNavButton("Financial Statements", "FIN", "Financial statements", "Small", () => new frmFinancials(), CanRoleSeeTenant("Financial statements"));
+            AddNavButton("Human Resources", "HR", "Human resource", "Medium", () => new frmHR(), CanRoleSeeTenant("Human resource"));
+            AddNavButton("Branches", "BRN", "Branching", "Medium", () => new frmBranches(), CanRoleSeeTenant("Branching"));
+
+            if (isOwner)
+            {
+                AddOwnerDirectButton("Staff && Permissions", "STF", () => new frmStaffPermissions());
+                AddOwnerDirectButton("My Subscription", "SUB", () => new frmOwnerSubscription(() => {
+                    lblRoleBadge.Text = string.Format("{0}  •  {1}", (Session.Role ?? "").ToUpperInvariant(), (Session.SubscriptionPlan ?? "Micro").ToUpperInvariant());
+                    UpdateConnectionBanner();
+                    BuildSidebarNavigation();
+                }));
+            }
+
+            SelectFirstNavButton();
+        }
+
+        private void AddNavButton(string label, string shortCode, string moduleName, string requiredPlan, Func<Form> factory, bool visible)
+        {
+            if (!visible) return;
+            bool unlocked = Session.CanAccess(moduleName);
+            string full = unlocked ? label : "🔒  " + label;
+            string shortTxt = unlocked ? shortCode : "🔒";
+
+            var btn = CreateSidebarButton(full, shortTxt, unlocked);
+            btn.Click += (s, e) =>
+            {
+                SetActiveNavButton(btn);
+                if (!unlocked)
+                    OpenChildForm(new frmLockedFeature(moduleName, requiredPlan));
+                else
+                    OpenChildForm(factory());
+            };
+            pnlNav.Controls.Add(btn);
+        }
+
+        private void AddOwnerDirectButton(string label, string shortCode, Func<Form> factory)
+        {
+            var btn = CreateSidebarButton(label, shortCode, true);
+            btn.Click += (s, e) =>
+            {
+                SetActiveNavButton(btn);
+                OpenChildForm(factory());
+            };
+            pnlNav.Controls.Add(btn);
+        }
+
+        private Button CreateSidebarButton(string fullText, string shortText, bool unlocked)
+        {
+            var btn = new Button
+            {
+                Width = 210,
+                Height = 33,
+                FlatStyle = FlatStyle.Flat,
+                Text = fullText,
+                TextAlign = ContentAlignment.MiddleLeft,
+                Padding = new Padding(10, 0, 8, 0),
+                Margin = new Padding(0, 1, 0, 1),
+                Font = new Font("Segoe UI", 9.5F, FontStyle.Bold),
+                BackColor = Theme.Espresso,
+                ForeColor = unlocked ? Theme.Cream : Theme.Camel,
+                Cursor = Cursors.Hand,
+                Tag = new NavMeta { Unlocked = unlocked, FullText = fullText, ShortText = shortText }
+            };
+            btn.FlatAppearance.BorderSize = 0;
+            btn.FlatAppearance.MouseOverBackColor = Theme.CoffeeBrown;
+            _navTip.SetToolTip(btn, fullText);
+            return btn;
+        }
+
+        private void SetActiveNavButton(Button btn)
+        {
+            if (_activeNavButton != null && _activeNavButton.Tag is NavMeta prevMeta)
+            {
+                _activeNavButton.BackColor = Theme.Espresso;
+                _activeNavButton.ForeColor = prevMeta.Unlocked ? Theme.Cream : Theme.Camel;
+            }
+            _activeNavButton = btn;
+            _activeNavButton.BackColor = Theme.CoffeeBrown;
+            _activeNavButton.ForeColor = Theme.LightHoney;
+        }
+
+        private void SelectFirstNavButton()
+        {
+            foreach (Control c in pnlNav.Controls)
+            {
+                if (c is Button btn && btn.Tag is NavMeta meta && meta.Unlocked)
+                {
+                    btn.PerformClick();
+                    return;
+                }
+            }
         }
 
         private void OpenChildForm(Form child)
@@ -104,55 +214,44 @@ namespace HoneyAndCrumb.Client
             child.Show();
         }
 
-        private void menuDashboard_Click(object sender, EventArgs e) => OpenModule("Dashboard", "Small", () => new frmDashboard());
-        private void menuSales_Click(object sender, EventArgs e) => OpenModule("Sales", "Micro", () => new frmSales());
-        private void menuPayment_Click(object sender, EventArgs e) => OpenModule("Record payment", "Micro", () => new frmRecordPayment());
-        private void menuOrderStatus_Click(object sender, EventArgs e) => OpenModule("Track order status", "Micro", () => new frmOrderStatus());
-        private void menuCustomers_Click(object sender, EventArgs e) => OpenModule("Customers", "Micro", () => new frmCustomers());
-        private void menuMenu_Click(object sender, EventArgs e) => OpenModule("Menu", "Micro", () => new frmMenu());
-        private void menuIngredients_Click(object sender, EventArgs e) => OpenModule("Ingredients", "Micro", () => new frmIngredients());
-        private void menuSupplyChain_Click(object sender, EventArgs e) => OpenModule("Supply chain", "Small", () => new frmSuppliers());
-        private void menuOpReports_Click(object sender, EventArgs e) => OpenModule("Operational reports", "Micro", () => new frmOperationalReports());
-        private void menuBI_Click(object sender, EventArgs e) => OpenModule("Business intelligence", "Small", () => new frmBusinessIntelligence());
-        private void menuHR_Click(object sender, EventArgs e) => OpenModule("Human resource", "Medium", () => new frmHR());
-        private void menuPayroll_Click(object sender, EventArgs e) => OpenModule("Payroll", "Small", () => new frmPayroll());
-        private void menuFinancials_Click(object sender, EventArgs e) => OpenModule("Financial statements", "Small", () => new frmFinancials());
-        private void menuBranching_Click(object sender, EventArgs e) => OpenModule("Branching", "Medium", () => new frmBranches());
-        private void menuStaffPerms_Click(object sender, EventArgs e) => OpenChildForm(new frmStaffPermissions());
-        private void menuClients_Click(object sender, EventArgs e) => OpenChildForm(new frmClients());
-        private void menuSubscriptions_Click(object sender, EventArgs e) => OpenChildForm(new frmSubscriptions());
-
-        private void menuLogout_Click(object sender, EventArgs e)
-        {
-            LoggedOut = true;
-            Session.Clear();
-            this.Close();
-        }
-
         private void UpdateConnectionBanner()
         {
             if (InvokeRequired) { BeginInvoke(new Action(UpdateConnectionBanner)); return; }
             int pending = ApiClient.PendingSyncCount;
             lblPlan.Text = ApiClient.IsOffline
-                ? string.Format("{0}  •  OFFLINE BACKUP ({1} pending sync)", (Session.CompanyName ?? "").Replace("&", "&&"), pending)
-                : string.Format("{0}  •  Plan: {1}  •  ONLINE (Cloud)", (Session.CompanyName ?? "").Replace("&", "&&"), Session.SubscriptionPlan);
+                ? string.Format("{0}  •  OFFLINE BACKUP ({1} pending sync)", Session.CompanyName, pending)
+                : string.Format("{0}  •  Plan: {1}  •  ONLINE (Cloud + Local Mirrored)", Session.CompanyName, Session.SubscriptionPlan);
         }
 
-        private async void menuSync_Click(object sender, EventArgs e)
+        private async void btnSync_Click(object sender, EventArgs e)
         {
-            menuSync.Enabled = false;
-            menuSync.Text = "Syncing...";
+            btnSync.Enabled = false;
+            btnSync.Text = _sidebarCollapsed ? "..." : "Syncing...";
             try
             {
-                string result = await ApiClient.ReconnectAndSyncAsync(Session.CompanyId);
+                string result;
+                using (UiFeedback.ShowBusy(pnlContent, "Reconnecting & syncing offline queue to Cloud..."))
+                {
+                    result = await ApiClient.ReconnectAndSyncAsync(Session.CompanyId);
+                }
                 UpdateConnectionBanner();
-                MessageBox.Show(result, "Honey & Crumb Sync", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                UiFeedback.ShowToast(this, result, ApiClient.IsOffline ? ToastType.Warning : ToastType.Success);
             }
             finally
             {
-                menuSync.Enabled = true;
-                menuSync.Text = "Reconnect && Sync";
+                btnSync.Enabled = true;
+                btnSync.Text = _sidebarCollapsed ? "⟳" : "Reconnect & Sync";
             }
+        }
+
+        private void btnLogout_Click(object sender, EventArgs e)
+        {
+            if (!Theme.Confirm("Are you sure you want to log out of your workspace?", "Confirm Log Out"))
+                return;
+
+            LoggedOut = true;
+            Session.Clear();
+            this.Close();
         }
     }
 }
