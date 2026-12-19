@@ -57,6 +57,24 @@ The app currently runs in **local mode** (`CloudEnabled = false` in `ApiClient.c
 4. Keep `PinnedTenant` switched off (it is stored as `_PinnedTenant_off`). When it is on, every company is forced onto one database.
 5. Start `ERP.api`, then the desktop client, and sign in as the Owner of each company in turn.
 
+### Creating or resetting the Super Admin
+
+If you do not have a Super Admin account (or forgot its password), the API can create one on startup. Keep the values out of git by using user-secrets (run these in the `ERP.api` folder):
+
+```
+dotnet user-secrets set "Seed:SuperAdmin:UserName" "superadmin"
+dotnet user-secrets set "Seed:SuperAdmin:Password" "ChooseAPassword1"
+```
+
+Start the API once. The log shows `Super Admin 'superadmin' was created.` Then sign in with a **blank** company code. To reset a forgotten password later, also set `Seed:SuperAdmin:ResetPassword` to `true`, start the API once, then remove the secrets:
+
+```
+dotnet user-secrets remove "Seed:SuperAdmin:Password"
+dotnet user-secrets remove "Seed:SuperAdmin:ResetPassword"
+```
+
+The password needs at least 6 characters including a digit and a lowercase letter. An existing company user is never changed by this.
+
 To bring the cloud backup back later, set `CloudEnabled` to `true` and review the sync design first (the intended design is local first, with the cloud as a one-way backup).
 
 ## Business processes

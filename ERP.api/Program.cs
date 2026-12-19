@@ -62,6 +62,12 @@ builder.Services.AddScoped<ITenantDbContextFactory, TenantDbContextFactory>();
 
 var app = builder.Build();
 
+// Optional one-time Super Admin setup (only runs when Seed:SuperAdmin:* is configured).
+using (var seedScope = app.Services.CreateScope())
+{
+    await SuperAdminSeeder.EnsureAsync(seedScope.ServiceProvider, app.Configuration, app.Logger);
+}
+
 if (!authOptions.Enforce)
     app.Logger.LogWarning("Authentication is NOT enforced (Development, Auth:Enforce=false). Never use this in production.");
 
