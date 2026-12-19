@@ -385,6 +385,109 @@ namespace HoneyAndCrumb.Client
             }
         }
 
+        private static Font _cardIconFont;
+
+        private static void SetDoubleBuffered(Control c)
+        {
+            try
+            {
+                typeof(Control).GetProperty("DoubleBuffered", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
+                    .SetValue(c, true, null);
+            }
+            catch { }
+        }
+
+        /// <summary>
+        /// Turns a panel into a rounded white "card" with a soft border and, when the icon font is
+        /// available, a tinted icon badge in the top-right corner.
+        /// </summary>
+        public static void StyleCard(Panel card, string glyph, Color accent)
+        {
+            card.BorderStyle = BorderStyle.None;
+            card.BackColor = PureWhite;
+            SetDoubleBuffered(card);
+            card.Paint += (s, e) => PaintCard(card, glyph, accent, e.Graphics);
+            card.Resize += (s, e) => card.Invalidate();
+        }
+
+        private static void PaintCard(Panel card, string glyph, Color accent, Graphics g)
+        {
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            g.Clear(SurfaceColor(card));
+
+            var rect = new Rectangle(0, 0, card.Width - 1, card.Height - 1);
+            using (var path = RoundedRect(rect, 14))
+            {
+                using (var fill = new SolidBrush(PureWhite)) g.FillPath(fill, path);
+                using (var pen = new Pen(Color.FromArgb(236, 225, 203), 1f)) g.DrawPath(pen, path);
+            }
+
+            if (!SymbolFontAvailable || string.IsNullOrEmpty(glyph)) return;
+
+            var badge = new Rectangle(card.Width - 66, 20, 44, 44);
+            using (var badgePath = RoundedRect(badge, 12))
+            using (var badgeBrush = new SolidBrush(Blend(accent, PureWhite, 0.65f)))
+                g.FillPath(badgeBrush, badgePath);
+
+            if (_cardIconFont == null) _cardIconFont = new Font("Segoe UI Symbol", 16F, FontStyle.Regular);
+            TextRenderer.DrawText(g, glyph, _cardIconFont, badge, WalnutBrown,
+                TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix);
+        }
+
+        /// <summary>
+        /// Wraps a TextBox in a rounded, bordered field whose border turns gold when it has focus.
+        /// The TextBox keeps its name, so existing code keeps working.
+        /// </summary>
+        public static Panel StyleTextField(TextBox tb, int height = 42)
+        {
+            var parent = tb.Parent;
+            if (parent == null) return null;
+
+            int index = parent.Controls.GetChildIndex(tb);
+            int tabIndex = tb.TabIndex;
+
+            var host = new Panel
+            {
+                Bounds = new Rectangle(tb.Left, tb.Top, tb.Width, height),
+                BackColor = SurfaceColor(tb),
+                Anchor = tb.Anchor,
+                TabStop = false
+            };
+            SetDoubleBuffered(host);
+
+            tb.BorderStyle = BorderStyle.None;
+            tb.BackColor = PureWhite;
+            int textHeight = tb.PreferredHeight;
+
+            parent.Controls.Remove(tb);
+            host.Controls.Add(tb);
+            tb.SetBounds(12, Math.Max(0, (height - textHeight) / 2), host.Width - 24, textHeight);
+            tb.TabIndex = 0;
+
+            parent.Controls.Add(host);
+            parent.Controls.SetChildIndex(host, index);
+            host.TabIndex = tabIndex;
+
+            host.Click += (s, e) => tb.Focus();
+            tb.Enter += (s, e) => host.Invalidate();
+            tb.Leave += (s, e) => host.Invalidate();
+            host.Paint += (s, e) =>
+            {
+                var g = e.Graphics;
+                g.SmoothingMode = SmoothingMode.AntiAlias;
+                bool focused = tb.Focused;
+                var rect = new Rectangle(0, 0, host.Width - 1, host.Height - 1);
+                if (focused) rect.Inflate(-1, -1);
+                using (var path = RoundedRect(rect, 8))
+                {
+                    using (var fill = new SolidBrush(PureWhite)) g.FillPath(fill, path);
+                    using (var pen = new Pen(focused ? MustardGold : Color.FromArgb(222, 208, 178), focused ? 2f : 1f))
+                        g.DrawPath(pen, path);
+                }
+            };
+            return host;
+        }
+
         public static ToolStripRenderer CreateMenuRenderer()
         {
             return new ToolStripProfessionalRenderer(new HoneyCrumbColorTable());

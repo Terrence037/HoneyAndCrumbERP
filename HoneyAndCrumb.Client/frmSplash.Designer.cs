@@ -49,7 +49,7 @@
             this.lblTag.ForeColor = System.Drawing.Color.FromArgb(203, 170, 96);
             this.lblTag.Location = new System.Drawing.Point(20, 92);
             this.lblTag.Size = new System.Drawing.Size(440, 22);
-            this.lblTag.Text = "HOME BAKERY  •  MULTI-TENANT ERP";
+            this.lblTag.Text = "BAKERY ERP SYSTEM";
             this.lblTag.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
 
             this.spinnerControl1.Location = new System.Drawing.Point(222, 132);

@@ -10,6 +10,24 @@ namespace HoneyAndCrumb.Client
         public frmDashboard()
         {
             InitializeComponent();
+            StyleCards();
+        }
+
+        // Rounded cards with an icon badge; the coloured strip becomes a short accent bar above the title.
+        private void StyleCards()
+        {
+            StyleCard(pnlSales, pnlSalesAccent, "\U0001F4B0");      // total sales
+            StyleCard(pnlOrders, pnlOrdersAccent, "\U0001F9FE");    // active orders
+            StyleCard(pnlStock, pnlStockAccent, "\U0001F4E6");      // stock
+            StyleCard(pnlCustomers, pnlCustomersAccent, "\U0001F465"); // customers
+        }
+
+        private static void StyleCard(Panel card, Panel accent, string glyph)
+        {
+            Theme.StyleCard(card, glyph, accent.BackColor);
+            accent.Dock = DockStyle.None;
+            accent.Size = new System.Drawing.Size(36, 4);
+            accent.Location = new System.Drawing.Point(24, 18);
         }
 
         private async void frmDashboard_Load(object sender, EventArgs e)

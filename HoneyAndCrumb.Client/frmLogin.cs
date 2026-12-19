@@ -8,6 +8,10 @@ namespace HoneyAndCrumb.Client
         public frmLogin()
         {
             InitializeComponent();
+            Theme.StylePrimaryButton(btnLogin);
+            Theme.StyleTextField(txtUser);
+            Theme.StyleTextField(txtPassword);
+            chkShowPassword.CheckedChanged += (s, e) => txtPassword.UseSystemPasswordChar = !chkShowPassword.Checked;
             lblError.Text = string.Empty;
             this.Load += frmLogin_Load;
 
