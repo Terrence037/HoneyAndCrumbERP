@@ -1,4 +1,5 @@
-﻿using ERP.infrastructure.data;
+﻿using ERP.api.Security;
+using ERP.infrastructure.data;
 using ERP.infrastructure.services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -18,6 +19,7 @@ public class BusinessIntelligenceController : ControllerBase
         _factory = factory;
     }
 
+    [RequireAccess(Roles = "SuperAdmin")]
     [HttpGet("platform")]
     public async Task<IActionResult> GetPlatformBi()
     {

@@ -1,4 +1,5 @@
-﻿using ERP.api.Dtos;
+﻿using ERP.api.Security;
+using ERP.api.Dtos;
 using ERP.domain.entities;
 using ERP.infrastructure.data;
 using ERP.infrastructure.services;
@@ -10,6 +11,7 @@ namespace ERP.api.Controllers;
 
 [ApiController]
 [Route("tenant/{companyId:int}/users")]
+[RequireAccess(Roles = "SuperAdmin,Owner", Permission = "Staff & Permissions")]
 public class UsersController : ControllerBase
 {
     private readonly MasterErpDbContext _masterDb;
@@ -65,6 +67,10 @@ public class UsersController : ControllerBase
             return Conflict(new { message = $"Username '{req.Username}' is already taken." });
 
         var role = req.Role == "Owner" ? "Owner" : (req.Role == "Manager" ? "Manager" : "Staff");
+        if (role == "Owner" && User.Identity?.IsAuthenticated == true
+            && !User.IsInRole("SuperAdmin") && !User.IsInRole("Owner"))
+            return StatusCode(StatusCodes.Status403Forbidden,
+                new { message = "Only the Owner or Super Admin can create an Owner account." });
         var user = new ApplicationUser
         {
             UserName = req.Username.Trim(),

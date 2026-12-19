@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Net;
 using System.Net.Http;
+using System.Net.Http.Headers;
 using System.Text;
 using System.Threading.Tasks;
 using Newtonsoft.Json;
@@ -23,6 +24,14 @@ namespace HoneyAndCrumb.Client
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
             "HoneyAndCrumb",
             "sync_queue.json");
+
+        /// <summary>Sets (or clears, when null) the login token sent with every API request.</summary>
+        public static void SetToken(string token)
+        {
+            _http.DefaultRequestHeaders.Authorization = string.IsNullOrEmpty(token)
+                ? null
+                : new AuthenticationHeaderValue("Bearer", token);
+        }
 
         public static bool IsOffline { get; private set; }
         public static event Action StatusChanged;
@@ -140,19 +149,28 @@ namespace HoneyAndCrumb.Client
             var queue = LoadQueue();
             int synced = 0;
             var remaining = new List<QueuedRequest>();
+            bool sessionRejected = false;
             foreach (var item in queue)
             {
+                if (sessionRejected) { remaining.Add(item); continue; }
                 try
                 {
                     var req = new HttpRequestMessage(new HttpMethod(item.Method), new Uri(CloudUri, item.RelativeUrl));
                     if (item.Payload != null) req.Content = new StringContent(item.Payload, Encoding.UTF8, "application/json");
                     var resp = await _http.SendAsync(req);
-                    if (resp.IsSuccessStatusCode || resp.StatusCode == HttpStatusCode.Conflict) synced++;
+                    if (resp.StatusCode == HttpStatusCode.Unauthorized) { sessionRejected = true; remaining.Add(item); }
+                    else if (resp.IsSuccessStatusCode || resp.StatusCode == HttpStatusCode.Conflict) synced++;
                     else remaining.Add(item);
                 }
                 catch { remaining.Add(item); }
             }
             SaveQueue(remaining);
+
+            if (sessionRejected)
+            {
+                StatusChanged?.Invoke();
+                return string.Format("The cloud rejected your session, so {0} change(s) are still pending. Log out and sign in again while online to sync them.", remaining.Count);
+            }
             await BackupCloudToLocalAsync(companyId);
             SetOffline(false);
             StatusChanged?.Invoke();

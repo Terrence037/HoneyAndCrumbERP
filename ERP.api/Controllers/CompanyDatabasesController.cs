@@ -1,4 +1,5 @@
-﻿using ERP.api.Dtos;
+﻿using ERP.api.Security;
+using ERP.api.Dtos;
 using ERP.domain.entities;
 using ERP.infrastructure.data;
 using ERP.infrastructure.services;
@@ -8,6 +9,7 @@ using Microsoft.EntityFrameworkCore;
 namespace ERP.api.Controllers;
 
 [ApiController]
+[RequireAccess(Roles = "SuperAdmin")]
 public class CompanyDatabasesController : ControllerBase
 {
     private readonly MasterErpDbContext _masterDb;

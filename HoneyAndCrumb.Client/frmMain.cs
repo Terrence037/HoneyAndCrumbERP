@@ -252,6 +252,7 @@ namespace HoneyAndCrumb.Client
                 return;
 
             LoggedOut = true;
+            ApiClient.SetToken(null);
             Session.Clear();
             this.Close();
         }

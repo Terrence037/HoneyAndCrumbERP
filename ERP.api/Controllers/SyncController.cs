@@ -1,4 +1,5 @@
-﻿using ERP.domain.entities;
+﻿using ERP.api.Security;
+using ERP.domain.entities;
 using ERP.infrastructure.services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -81,6 +82,7 @@ public class SyncController : ControllerBase
         return Ok(new { categories, products, inventories, customers, suppliers, branches, employees, orders });
     }
 
+    [RequireAccess(Roles = "SuperAdmin,Owner")]
     [HttpPost("import")]
     public async Task<IActionResult> Import(int companyId, [FromBody] TenantSnapshotDto snap)
     {

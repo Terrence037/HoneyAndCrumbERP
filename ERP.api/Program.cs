@@ -1,5 +1,8 @@
+using ERP.api.Security;
 using ERP.infrastructure.data;
 using ERP.infrastructure.services;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
@@ -21,7 +24,36 @@ builder.Services.AddIdentityCore<ApplicationUser>(options =>
 builder.Services.AddDbContext<TenantErpDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("TenantErp")));
 
-builder.Services.AddControllers();
+// ---- Authentication & authorization (JWT) ----
+var jwtSettings = JwtSettings.FromConfiguration(builder.Configuration);
+builder.Services.AddSingleton(jwtSettings);
+builder.Services.AddSingleton<IJwtTokenService, JwtTokenService>();
+
+// Authentication is always enforced outside Development. In Development it can be
+// switched off ("Auth:Enforce": false) so the offline local API works without cloud tokens.
+var authOptions = new AuthOptions
+{
+    Enforce = !builder.Environment.IsDevelopment()
+              || builder.Configuration.GetValue<bool>("Auth:Enforce", true)
+};
+builder.Services.AddSingleton(authOptions);
+
+builder.Services
+    .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(options => options.TokenValidationParameters = jwtSettings.CreateValidationParameters());
+
+if (authOptions.Enforce)
+{
+    // Every endpoint needs a valid login unless it is marked [AllowAnonymous].
+    builder.Services.AddAuthorizationBuilder()
+        .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
+}
+else
+{
+    builder.Services.AddAuthorization();
+}
+
+builder.Services.AddControllers(options => options.Filters.Add<TenantAccessFilter>());
 builder.Services.AddProblemDetails();
 builder.Services.AddOpenApi();
 
@@ -30,9 +62,12 @@ builder.Services.AddScoped<ITenantDbContextFactory, TenantDbContextFactory>();
 
 var app = builder.Build();
 
+if (!authOptions.Enforce)
+    app.Logger.LogWarning("Authentication is NOT enforced (Development, Auth:Enforce=false). Never use this in production.");
+
 if (app.Environment.IsDevelopment())
 {
-    app.MapOpenApi();
+    app.MapOpenApi().AllowAnonymous();
 }
 
 // Return a consistent JSON error body instead of a stack trace or HTML page.
@@ -43,6 +78,7 @@ if (!app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
 

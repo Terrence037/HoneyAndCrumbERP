@@ -46,7 +46,9 @@ namespace HoneyAndCrumb.Client
 
                 using (UiFeedback.ShowBusy(this, "Authenticating & syncing workspace..."))
                 {
+                    ApiClient.SetToken(null);
                     var res = await ApiClient.PostAsync<LoginRequest, LoginResponse>("auth/login", req);
+                    ApiClient.SetToken(res.token);
 
                     Session.UserId = res.userId;
                     Session.CompanyId = res.companyId;
@@ -103,6 +105,7 @@ namespace HoneyAndCrumb.Client
 
         private class LoginResponse
         {
+            public string token { get; set; }
             public string userId { get; set; }
             public int companyId { get; set; }
             public string companyCode { get; set; }

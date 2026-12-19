@@ -47,8 +47,33 @@ Real connection strings and passwords must never be committed.
 1. Start `ERP.api` (it listens on `https://localhost:7247`).
 2. Run `HoneyAndCrumb.Client`. It uses the cloud API when reachable and falls back to the local API when offline, queuing changes in `%LocalAppData%\HoneyAndCrumb\sync_queue.json` until they can sync.
 
+## Security
+
+- **Login tokens (JWT).** `POST /auth/login` returns a signed token. The desktop client sends it with every request. Tokens expire after 12 hours (`Jwt:ExpiryHours`), after which the user signs in again.
+- **Every endpoint requires a login** except `POST /auth/login` and the health check at `/`.
+- **Tenant isolation.** A signed-in user can only reach `tenant/{companyId}/...` routes for their own company. Super Admin can reach any company.
+- **Role rules enforced by the API**, not just by hiding buttons:
+  - Companies, linking databases and platform BI are Super Admin only.
+  - Managing staff and permissions needs the Owner, or a Manager who was granted *Staff & Permissions*.
+  - Only an Owner or Super Admin can create an Owner account or import a tenant snapshot.
+
+### Required setting: `Jwt:Key`
+
+The API refuses to start without a secret of at least 32 characters. Generate one (PowerShell):
+
+```
+$b = New-Object byte[] 48; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b); [Convert]::ToBase64String($b)
+```
+
+Set it on the host as the environment variable `Jwt__Key` (or in the host's configuration panel). Never commit it. Development uses a dev-only key from `appsettings.Development.json`.
+
+### Offline / local API
+
+The local API runs in Development with `"Auth:Enforce": false` so offline mode keeps working with tokens issued by the cloud. This flag is **ignored outside Development**, so a hosted API always enforces login. If you log in while offline, queued changes cannot sync to the cloud until you log in again while online.
+
 ## Known gaps / roadmap
 
-- API authentication (JWT) and tenant isolation checks.
+- Module-level enforcement on the API (today, per-module access such as Payroll is enforced by the desktop app).
+- Rate limiting on login.
 - HTTPS for the cloud base URL in `ApiClient`.
 - Move business logic out of large controllers into services, and add tests.

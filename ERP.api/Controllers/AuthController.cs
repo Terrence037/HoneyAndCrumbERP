@@ -1,6 +1,8 @@
 ﻿using ERP.api.Dtos;
+using ERP.api.Security;
 using ERP.domain.entities;
 using ERP.infrastructure.data;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -14,17 +16,21 @@ public class AuthController : ControllerBase
     private readonly MasterErpDbContext _masterDb;
     private readonly UserManager<ApplicationUser> _userManager;
     private readonly IConfiguration _configuration;
+    private readonly IJwtTokenService _jwt;
 
     public AuthController(
         MasterErpDbContext masterDb,
         UserManager<ApplicationUser> userManager,
-        IConfiguration configuration)
+        IConfiguration configuration,
+        IJwtTokenService jwt)
     {
         _masterDb = masterDb;
         _userManager = userManager;
         _configuration = configuration;
+        _jwt = jwt;
     }
 
+    [AllowAnonymous]
     [HttpPost("login")]
     public async Task<IActionResult> Login([FromBody] ErpLoginRequest req)
     {
@@ -79,6 +85,7 @@ public class AuthController : ControllerBase
 
         return Ok(new
         {
+            token = _jwt.CreateToken(user, company?.CompanyId ?? 0, permissions),
             userId = user.Id,
             companyId = company?.CompanyId ?? 0,
             companyCode = company?.CompanyCode ?? "ADMIN",
@@ -99,6 +106,12 @@ public class AuthController : ControllerBase
     {
         if (string.IsNullOrWhiteSpace(req.AccessCode))
             return Unauthorized(new { message = "Access code is required." });
+
+        // A signed-in user may only verify codes for their own company.
+        if (User.Identity?.IsAuthenticated == true
+            && !User.IsInRole("SuperAdmin")
+            && User.FindFirst("cid")?.Value != req.CompanyId.ToString())
+            return StatusCode(StatusCodes.Status403Forbidden, new { message = "Access denied." });
 
         var code = req.AccessCode.Trim();
         var approvers = await _masterDb.Users
