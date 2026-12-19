@@ -5,11 +5,16 @@ namespace HoneyAndCrumb.Client
 {
     public partial class frmLogin : Form
     {
+        // Remembers the last company code for this session so it does not have to be retyped after logging out.
+        private static string _lastCompanyCode = string.Empty;
+
         public frmLogin()
         {
             InitializeComponent();
             Theme.StylePrimaryButton(btnLogin);
+            Theme.StyleTextField(txtCompany);
             Theme.StyleTextField(txtUser);
+            txtCompany.Text = _lastCompanyCode;
             Theme.StyleTextField(txtPassword);
             chkShowPassword.CheckedChanged += (s, e) => txtPassword.UseSystemPasswordChar = !chkShowPassword.Checked;
             lblError.Text = string.Empty;
@@ -42,7 +47,7 @@ namespace HoneyAndCrumb.Client
         private void frmLogin_Load(object sender, EventArgs e)
         {
             UpdateServerLabel();
-            txtUser.Focus();
+            (string.IsNullOrEmpty(txtCompany.Text) ? txtCompany : txtUser).Focus();
         }
 
         private async void btnLogin_Click(object sender, EventArgs e)
@@ -62,7 +67,7 @@ namespace HoneyAndCrumb.Client
             {
                 var req = new LoginRequest
                 {
-                    CompanyCode = "",
+                    CompanyCode = txtCompany.Text.Trim(),
                     Username = txtUser.Text.Trim(),
                     Password = txtPassword.Text
                 };
@@ -72,6 +77,7 @@ namespace HoneyAndCrumb.Client
                     ApiClient.SetToken(null);
                     var res = await ApiClient.PostAsync<LoginRequest, LoginResponse>("auth/login", req);
                     ApiClient.SetToken(res.token);
+                    _lastCompanyCode = txtCompany.Text.Trim();
 
                     Session.UserId = res.userId;
                     Session.CompanyId = res.companyId;
