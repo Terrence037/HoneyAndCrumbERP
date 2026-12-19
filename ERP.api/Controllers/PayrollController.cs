@@ -112,9 +112,16 @@ public class PayrollController : ControllerBase
             req.NonTaxableAllowances < 0 || req.AbsencesTardiness < 0 || req.OtherDeductions < 0)
             return BadRequest(new { message = "Payroll amounts cannot be negative." });
 
+        if (string.IsNullOrWhiteSpace(req.PayPeriod))
+            return BadRequest(new { message = "Pay period is required." });
+
         await using var db = await _factory.CreateDbContextAsync(companyId);
         if (!await db.Employees.AnyAsync(e => e.EmployeeId == req.EmployeeId))
             return NotFound(new { message = "Employee not found." });
+
+        var period = req.PayPeriod.Trim();
+        if (await db.PayrollRecords.AnyAsync(r => r.EmployeeId == req.EmployeeId && r.PayPeriod == period && r.IsActive))
+            return Conflict(new { message = "A payroll record for this employee and pay period already exists." });
 
         var record = new PayrollRecord
         {
@@ -145,6 +152,8 @@ public class PayrollController : ControllerBase
         await using var db = await _factory.CreateDbContextAsync(companyId);
         var record = await db.PayrollRecords.FirstOrDefaultAsync(p => p.PayrollRecordId == payrollId);
         if (record is null) return NotFound();
+        if (string.Equals(record.Status, "Paid", StringComparison.OrdinalIgnoreCase))
+            return BadRequest(new { message = "A paid payroll record can no longer be edited." });
 
         record.PayPeriod = req.PayPeriod.Trim();
         record.PaySchedule = string.IsNullOrWhiteSpace(req.PaySchedule) ? "Semi-Monthly" : req.PaySchedule.Trim();

@@ -119,6 +119,8 @@ public class ProcurementController : ControllerBase
         await using var db = await _factory.CreateDbContextAsync(companyId);
         var po = await db.PurchaseOrders.Include(p => p.Supplier).FirstOrDefaultAsync(p => p.PurchaseOrderId == poId);
         if (po is null) return NotFound();
+        if (!po.IsActive)
+            return BadRequest(new { message = "An archived purchase order cannot be received." });
         if (string.Equals(po.Status, "Received", StringComparison.OrdinalIgnoreCase))
             return BadRequest(new { message = "Purchase Order is already received." });
 

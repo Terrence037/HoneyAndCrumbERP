@@ -273,7 +273,11 @@ public class OrdersController : ControllerBase
             .FirstOrDefaultAsync(o => o.OrderId == orderId);
         if (order is null) return NotFound();
 
-        string nextStatus = req.OrderStatus.Trim();
+        var allowedStatuses = new[] { "Pending", "Baking", "Ready", "Completed", "Cancelled" };
+        string nextStatus = allowedStatuses.FirstOrDefault(s =>
+            string.Equals(s, req.OrderStatus?.Trim(), StringComparison.OrdinalIgnoreCase));
+        if (nextStatus is null)
+            return BadRequest(new { message = "Order status must be Pending, Baking, Ready, Completed or Cancelled." });
         if (string.Equals(order.OrderStatus, "Cancelled", StringComparison.OrdinalIgnoreCase) &&
             !string.Equals(nextStatus, "Cancelled", StringComparison.OrdinalIgnoreCase))
         {
@@ -408,6 +412,11 @@ public class OrdersController : ControllerBase
         var products = await db.Products.Where(p => allProdIds.Contains(p.ProductId)).ToDictionaryAsync(p => p.ProductId);
         var inventories = await db.Inventories.Where(i => allProdIds.Contains(i.ProductId)).ToDictionaryAsync(i => i.ProductId);
 
+        // Lines already on the order keep the price the customer was quoted; only new products use today's price.
+        var originalPrices = order.Items
+            .GroupBy(i => i.ProductId)
+            .ToDictionary(g => g.Key, g => g.First().UnitPrice);
+
         foreach (var oldItem in order.Items)
         {
             if (inventories.TryGetValue(oldItem.ProductId, out var inv))
@@ -439,7 +448,8 @@ public class OrdersController : ControllerBase
                 inv.LastUpdated = DateTime.UtcNow;
             }
 
-            newTotal += prod.UnitPrice * kv.Value;
+            decimal linePrice = originalPrices.TryGetValue(kv.Key, out var keptPrice) ? keptPrice : prod.UnitPrice;
+            newTotal += linePrice * kv.Value;
         }
 
         if (newTotal < order.PaidAmount)
@@ -450,18 +460,44 @@ public class OrdersController : ControllerBase
             });
         }
 
+        // Keep the stock ledger in step with the stock this edit changed (old quantity minus new quantity).
+        foreach (var pid in allProdIds)
+        {
+            decimal oldQty = order.Items.Where(i => i.ProductId == pid).Sum(i => i.Quantity);
+            decimal newQty = requestedByProduct.TryGetValue(pid, out var requestedQty) ? requestedQty : 0m;
+            decimal change = oldQty - newQty;
+            if (change == 0 || !inventories.TryGetValue(pid, out var ledgerInv)) continue;
+
+            decimal ledgerPrice = originalPrices.TryGetValue(pid, out var oldPrice)
+                ? oldPrice
+                : (products.TryGetValue(pid, out var ledgerProduct) ? ledgerProduct.UnitPrice : 0m);
+
+            db.StockTransactions.Add(new StockTransaction
+            {
+                ProductId = pid,
+                TransactionType = "Order Edit",
+                ReferenceNumber = order.OrderNumber,
+                QuantityChange = change,
+                BalanceAfter = ledgerInv.QuantityOnHand,
+                UnitCost = ledgerPrice,
+                Notes = "Order edited",
+                TransactionDate = DateTime.UtcNow
+            });
+        }
+
         db.OrderItems.RemoveRange(order.Items);
         order.Items.Clear();
 
         foreach (var kv in requestedByProduct)
         {
             var prod = products[kv.Key];
+            decimal linePrice = originalPrices.TryGetValue(kv.Key, out var keptPrice) ? keptPrice : prod.UnitPrice;
             order.Items.Add(new OrderItem
             {
                 ProductId = kv.Key,
                 Quantity = kv.Value,
-                UnitPrice = prod.UnitPrice,
-                LineTotal = prod.UnitPrice * kv.Value
+                UnitPrice = linePrice,
+                LineTotal = linePrice * kv.Value
             });
         }
 
