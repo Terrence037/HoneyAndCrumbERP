@@ -38,10 +38,15 @@ namespace HoneyAndCrumb.Client
         private static readonly HttpClient _http = new HttpClient { Timeout = TimeSpan.FromSeconds(15) };
         private static readonly HttpClient _probe = new HttpClient { Timeout = TimeSpan.FromSeconds(10) };
 
-        //private static readonly Uri CloudUri = new Uri("http://honeycrumb.runasp.net/");
+        // LOCAL MODE (presentation): every tenant database is on this computer and the app talks only to
+        // the local API. Set CloudEnabled to true to bring back the cloud backup, offline queue and sync.
+        private const bool CloudEnabled = false;
 
-        private static readonly Uri CloudUri = new Uri("https://localhost:7247/");
+        private static readonly Uri CloudUri = new Uri("http://honeycrumb.runasp.net/");
         private static readonly Uri LocalUri = new Uri("https://localhost:7247/");
+
+        /// <summary>True when all data lives in the local database and no cloud sync happens.</summary>
+        public static bool IsLocalOnly { get { return !CloudEnabled; } }
 
         private static readonly string QueuePath = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
@@ -59,10 +64,12 @@ namespace HoneyAndCrumb.Client
         public static bool IsOffline { get; private set; }
         public static event Action StatusChanged;
 
-        private static Uri ActiveUri => IsOffline ? LocalUri : CloudUri;
+        private static Uri ActiveUri => (CloudEnabled && !IsOffline) ? CloudUri : LocalUri;
 
         public static async Task<bool> DetectConnectionAsync()
         {
+            if (!CloudEnabled) { SetOffline(false); return false; }
+
             bool online = await IsCloudReachableAsync();
             SetOffline(!online);
             return online;
@@ -87,12 +94,12 @@ namespace HoneyAndCrumb.Client
             }
         }
 
-        public static int PendingSyncCount => LoadQueue().Count;
+        public static int PendingSyncCount => CloudEnabled ? LoadQueue().Count : 0;
 
         public static async Task<T> GetAsync<T>(string relativeUrl)
         {
             try { return await SendAsync<T>(HttpMethod.Get, new Uri(ActiveUri, relativeUrl), null); }
-            catch (Exception ex) when (!IsOffline && IsNetworkFailure(ex))
+            catch (Exception ex) when (CloudEnabled && !IsOffline && IsNetworkFailure(ex))
             {
                 SetOffline(true);
                 return await SendAsync<T>(HttpMethod.Get, new Uri(LocalUri, relativeUrl), null);
@@ -110,7 +117,7 @@ namespace HoneyAndCrumb.Client
                 else if (!IsOffline && isDataWrite) await MirrorToLocalAsync(HttpMethod.Post, relativeUrl, payload);
                 return res;
             }
-            catch (Exception ex) when (!IsOffline && IsNetworkFailure(ex))
+            catch (Exception ex) when (CloudEnabled && !IsOffline && IsNetworkFailure(ex))
             {
                 SetOffline(true);
                 var res = await SendAsync<TResponse>(HttpMethod.Post, new Uri(LocalUri, relativeUrl), payload);
@@ -129,7 +136,7 @@ namespace HoneyAndCrumb.Client
                 else await MirrorToLocalAsync(HttpMethod.Put, relativeUrl, payload);
                 return res;
             }
-            catch (Exception ex) when (!IsOffline && IsNetworkFailure(ex))
+            catch (Exception ex) when (CloudEnabled && !IsOffline && IsNetworkFailure(ex))
             {
                 SetOffline(true);
                 var res = await SendAsync<TResponse>(HttpMethod.Put, new Uri(LocalUri, relativeUrl), payload);
@@ -146,7 +153,7 @@ namespace HoneyAndCrumb.Client
                 if (IsOffline) Enqueue("DELETE", relativeUrl, null);
                 else await MirrorToLocalAsync(HttpMethod.Delete, relativeUrl, null);
             }
-            catch (Exception ex) when (!IsOffline && IsNetworkFailure(ex))
+            catch (Exception ex) when (CloudEnabled && !IsOffline && IsNetworkFailure(ex))
             {
                 SetOffline(true);
                 await SendAsync<object>(HttpMethod.Delete, new Uri(LocalUri, relativeUrl), null);
@@ -156,6 +163,7 @@ namespace HoneyAndCrumb.Client
 
         private static async Task MirrorToLocalAsync(HttpMethod method, string relativeUrl, string payload)
         {
+            if (!CloudEnabled) return;   // local mode: the write already went to the local API
             try
             {
                 var req = new HttpRequestMessage(method, new Uri(LocalUri, relativeUrl));
@@ -167,6 +175,7 @@ namespace HoneyAndCrumb.Client
 
         public static async Task<string> ReconnectAndSyncAsync(int companyId)
         {
+            if (!CloudEnabled) return "Cloud sync is turned off. All data is stored in the local database.";
             if (!await IsCloudReachableAsync()) { SetOffline(true); return "Still offline — cannot reach cloud server."; }
 
             var queue = LoadQueue();
@@ -205,7 +214,7 @@ namespace HoneyAndCrumb.Client
 
         public static async Task BackupCloudToLocalAsync(int companyId)
         {
-            if (IsOffline || companyId <= 0) return;
+            if (!CloudEnabled || IsOffline || companyId <= 0) return;
             try
             {
                 var snap = await SendAsync<object>(HttpMethod.Get, new Uri(CloudUri, string.Format("sync/tenant/{0}/export", companyId)), null);
@@ -267,6 +276,7 @@ namespace HoneyAndCrumb.Client
 
         private static void Enqueue(string method, string relativeUrl, string payload)
         {
+            if (!CloudEnabled) return;
             var list = LoadQueue();
             list.Add(new QueuedRequest { Method = method, RelativeUrl = relativeUrl, Payload = payload });
             SaveQueue(list);

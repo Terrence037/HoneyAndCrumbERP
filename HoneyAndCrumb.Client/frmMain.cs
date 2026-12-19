@@ -44,6 +44,7 @@ namespace HoneyAndCrumb.Client
                 (Session.SubscriptionPlan ?? "Micro").ToUpperInvariant());
             lblUser.Text = string.Format("Signed in: {0} ({1})  •  Branch: {2}", Session.FullName, Session.Role, Session.BranchName ?? "(Main)");
             UpdateConnectionBanner();
+            btnSync.Visible = !ApiClient.IsLocalOnly;   // nothing to sync in local mode
             BuildSidebarNavigation();
         }
 
@@ -219,6 +220,12 @@ namespace HoneyAndCrumb.Client
         private void UpdateConnectionBanner()
         {
             if (InvokeRequired) { BeginInvoke(new Action(UpdateConnectionBanner)); return; }
+            if (ApiClient.IsLocalOnly)
+            {
+                lblPlan.Text = string.Format("{0}  •  Plan: {1}  •  LOCAL DATABASE", Session.CompanyName, Session.SubscriptionPlan);
+                return;
+            }
+
             int pending = ApiClient.PendingSyncCount;
             lblPlan.Text = ApiClient.IsOffline
                 ? string.Format("{0}  •  OFFLINE BACKUP ({1} pending sync)", Session.CompanyName, pending)

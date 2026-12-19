@@ -17,14 +17,16 @@ namespace HoneyAndCrumb.Client
             progressBar1.Value = 25;
             await Task.Delay(250);
 
-            lblStatus.Text = "Detecting Cloud server & LocalDB backup...";
+            lblStatus.Text = ApiClient.IsLocalOnly ? "Connecting to local database..." : "Detecting Cloud server & LocalDB backup...";
             progressBar1.Value = 60;
             bool online = await ApiClient.DetectConnectionAsync();
 
             progressBar1.Value = 90;
-            lblStatus.Text = online
-                ? "Connected to Cloud Server (Local Backup active)"
-                : "Offline Mode — Using LocalDB Backup";
+            lblStatus.Text = ApiClient.IsLocalOnly
+                ? "Using Local Database"
+                : (online
+                    ? "Connected to Cloud Server (Local Backup active)"
+                    : "Offline Mode — Using LocalDB Backup");
             await Task.Delay(350);
 
             progressBar1.Value = 100;

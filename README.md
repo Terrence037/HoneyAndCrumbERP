@@ -47,6 +47,18 @@ Real connection strings and passwords must never be committed.
 1. Start `ERP.api` (it listens on `https://localhost:7247`).
 2. Run `HoneyAndCrumb.Client`. It uses the cloud API when reachable and falls back to the local API when offline, queuing changes in `%LocalAppData%\HoneyAndCrumb\sync_queue.json` until they can sync.
 
+## Local setup (all databases on this computer)
+
+The app currently runs in **local mode** (`CloudEnabled = false` in `ApiClient.cs`): every database is local, the cloud backup, offline queue and sync are switched off, and the Sync button is hidden.
+
+1. Put the Master database and each tenant database on the local SQL Server or LocalDB instance.
+2. In the Master database, make sure each client company is registered and linked to its own tenant database (server name, database name and credential key). The Super Admin screen "Manage Clients & Link DBs" does this.
+3. In `appsettings.Development.json`, each credential key used by a tenant needs an entry under `TenantCredentials` (the existing `TenantA`, `TenantB` and `TenantC` use Windows authentication). Several tenants may share one key.
+4. Keep `PinnedTenant` switched off (it is stored as `_PinnedTenant_off`). When it is on, every company is forced onto one database.
+5. Start `ERP.api`, then the desktop client, and sign in as the Owner of each company in turn.
+
+To bring the cloud backup back later, set `CloudEnabled` to `true` and review the sync design first (the intended design is local first, with the cloud as a one-way backup).
+
 ## Business processes
 
 - **Order to cash.** A Staff member takes an order (Pending), stock is deducted at once, and the order moves Pending → Baking → Ready → Completed, or Cancelled. Cancelling puts the stock back. Payments can be partial; the order shows Unpaid, Partial or Paid. A cancelled order cannot be reopened and a completed one cannot be cancelled.

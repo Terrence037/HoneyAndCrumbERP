@@ -22,6 +22,13 @@ namespace HoneyAndCrumb.Client
             if (InvokeRequired) { BeginInvoke(new Action(UpdateServerLabel)); return; }
             if (lblServer == null) return;
 
+            if (ApiClient.IsLocalOnly)
+            {
+                lblServer.Text = "● Local Database";
+                lblServer.ForeColor = Theme.SuccessGreen;
+                return;
+            }
+
             lblServer.Text = ApiClient.IsOffline
                 ? "● Offline Mode: Using Local Backup"
                 : "● Connected: Cloud Server";
