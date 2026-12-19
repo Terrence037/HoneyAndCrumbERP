@@ -89,7 +89,7 @@
             this.lblHeader.Font = new System.Drawing.Font("Segoe UI", 16F, System.Drawing.FontStyle.Bold);
             this.lblHeader.ForeColor = System.Drawing.Color.FromArgb(25, 21, 12);
             this.lblHeader.Size = new System.Drawing.Size(968, 40);
-            this.lblHeader.Text = "Point of Sale — Take Order";
+            this.lblHeader.Text = "Sales - Take Order";
 
             // RIGHT SUMMARY CALCULATION CARD
             this.pnlSummaryCard.BackColor = System.Drawing.Color.FromArgb(255, 251, 247);
@@ -300,7 +300,7 @@
             this.Controls.Add(this.lblHeader);
             this.Name = "frmSales";
             this.Padding = new System.Windows.Forms.Padding(16);
-            this.Text = "Sales";
+            this.Text = "Sales - Take Order";
             this.Load += new System.EventHandler(this.frmSales_Load);
             this.pnlSummaryCard.ResumeLayout(false);
             this.pnlSummaryCard.PerformLayout();

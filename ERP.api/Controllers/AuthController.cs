@@ -119,6 +119,6 @@ public class AuthController : ControllerBase
             }
         }
 
-        return Unauthorized(new { message = "Invalid Manager or Admin access code." });
+        return Unauthorized(new { message = "Invalid Manager or Owner access code." });
     }
 }

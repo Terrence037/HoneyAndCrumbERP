@@ -63,7 +63,7 @@
             this.lblHeader.Font = new System.Drawing.Font("Segoe UI", 16F, System.Drawing.FontStyle.Bold);
             this.lblHeader.ForeColor = System.Drawing.Color.FromArgb(25, 21, 12);
             this.lblHeader.Size = new System.Drawing.Size(968, 40);
-            this.lblHeader.Text = "Manage Client Tenants";
+            this.lblHeader.Text = "Manage Clients && Link DBs";
 
             this.chkShowArchived.AutoSize = true;
             this.chkShowArchived.Dock = System.Windows.Forms.DockStyle.Top;
@@ -199,7 +199,7 @@
             this.Controls.Add(this.lblHeader);
             this.Name = "frmClients";
             this.Padding = new System.Windows.Forms.Padding(16);
-            this.Text = "Manage Clients";
+            this.Text = "Manage Clients & Link DBs";
             this.Load += new System.EventHandler(this.frmClients_Load);
             ((System.ComponentModel.ISupportInitialize)(this.gridClients)).EndInit();
             this.grpClient.ResumeLayout(false);

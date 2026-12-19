@@ -43,7 +43,7 @@
             this.lblHeader.Font = new System.Drawing.Font("Segoe UI", 16F, System.Drawing.FontStyle.Bold);
             this.lblHeader.ForeColor = System.Drawing.Color.FromArgb(25, 21, 12);
             this.lblHeader.Location = new System.Drawing.Point(20, 16);
-            this.lblHeader.Text = "Subscription Plans & Module Access";
+            this.lblHeader.Text = "Manage Subscriptions — Plans && Module Access";
 
             this.lblSub.AutoSize = true;
             this.lblSub.Font = new System.Drawing.Font("Segoe UI", 10F);
@@ -146,7 +146,7 @@
             this.Controls.Add(this.lblHeader);
             this.Name = "frmSubscriptions";
             this.Padding = new System.Windows.Forms.Padding(16);
-            this.Text = "Subscriptions";
+            this.Text = "Manage Subscriptions";
             this.Load += new System.EventHandler(this.frmSubscriptions_Load);
             this.pnlCard.ResumeLayout(false);
             this.pnlCard.PerformLayout();

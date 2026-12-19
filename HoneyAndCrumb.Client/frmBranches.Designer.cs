@@ -55,7 +55,7 @@
             this.lblHeader.Font = new System.Drawing.Font("Segoe UI", 16F, System.Drawing.FontStyle.Bold);
             this.lblHeader.ForeColor = System.Drawing.Color.FromArgb(25, 21, 12);
             this.lblHeader.Size = new System.Drawing.Size(968, 40);
-            this.lblHeader.Text = "Bakery Branches";
+            this.lblHeader.Text = "Branching — Bakery Branches";
 
             this.chkShowArchived.AutoSize = true;
             this.chkShowArchived.Dock = System.Windows.Forms.DockStyle.Top;
@@ -168,7 +168,7 @@
             this.Controls.Add(this.lblHeader);
             this.Name = "frmBranches";
             this.Padding = new System.Windows.Forms.Padding(16);
-            this.Text = "Branches";
+            this.Text = "Branching";
             this.Load += new System.EventHandler(this.frmBranches_Load);
             ((System.ComponentModel.ISupportInitialize)(this.gridRecords)).EndInit();
             this.grpDetails.ResumeLayout(false);

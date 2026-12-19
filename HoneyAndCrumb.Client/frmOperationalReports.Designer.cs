@@ -43,7 +43,7 @@
             this.lblHeader.Font = new System.Drawing.Font("Segoe UI", 16F, System.Drawing.FontStyle.Bold);
             this.lblHeader.ForeColor = System.Drawing.Color.FromArgb(25, 21, 12);
             this.lblHeader.Size = new System.Drawing.Size(968, 40);
-            this.lblHeader.Text = "Operational Reports";
+            this.lblHeader.Text = "Operational Reports && Print";
 
             this.pnlFilter.BackColor = System.Drawing.Color.FromArgb(255, 251, 247);
             this.pnlFilter.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
@@ -115,7 +115,7 @@
             this.Controls.Add(this.lblSummary);
             this.Name = "frmOperationalReports";
             this.Padding = new System.Windows.Forms.Padding(16);
-            this.Text = "Operational Reports";
+            this.Text = "Operational Reports & Print";
             this.Load += new System.EventHandler(this.frmOperationalReports_Load);
             this.pnlFilter.ResumeLayout(false);
             this.pnlFilter.PerformLayout();

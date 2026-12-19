@@ -86,28 +86,28 @@ namespace HoneyAndCrumb.Client
 
             if (isSuperAdmin)
             {
-                AddNavButton("Dashboard", "DB", "Dashboard", "Platform", () => new frmDashboard(), true);
-                AddNavButton("Manage Clients", "CL", "Manage clients", "Platform", () => new frmClients(), true);
-                AddNavButton("Subscriptions", "SB", "Subscriptions", "Platform", () => new frmSubscriptions(), true);
-                AddNavButton("Business Intelligence", "BI", "Business intelligence", "Platform", () => new frmBusinessIntelligence(), true);
+                AddNavButton("Platform Dashboard", "DB", "Dashboard", "Platform", () => new frmDashboard(), true);
+                AddNavButton("Manage Clients && Link DBs", "CL", "Manage clients", "Platform", () => new frmClients(), true);
+                AddNavButton("Manage Subscriptions", "SB", "Subscriptions", "Platform", () => new frmSubscriptions(), true);
+                AddNavButton("Platform Business Intelligence", "BI", "Business intelligence", "Platform", () => new frmBusinessIntelligence(), true);
                 SelectFirstNavButton();
                 return;
             }
 
             AddNavButton("Dashboard", "DB", "Dashboard", "Small", () => new frmDashboard(), CanRoleSeeTenant("Dashboard"));
-            AddNavButton("Take Order (Sales)", "POS", "Sales", "Micro", () => new frmSales(), CanRoleSeeTenant("Sales"));
+            AddNavButton("Sales - Take Order", "POS", "Sales", "Micro", () => new frmSales(), CanRoleSeeTenant("Sales"));
             AddNavButton("Record Payment", "PAY", "Record payment", "Micro", () => new frmRecordPayment(), CanRoleSeeTenant("Record payment"));
             AddNavButton("Track Order Status", "ORD", "Track order status", "Micro", () => new frmOrderStatus(), CanRoleSeeTenant("Track order status"));
-            AddNavButton("Operational Reports", "RPT", "Operational reports", "Micro", () => new frmOperationalReports(), CanRoleSeeTenant("Operational reports"));
+            AddNavButton("Operational Reports && Print", "RPT", "Operational reports", "Micro", () => new frmOperationalReports(), CanRoleSeeTenant("Operational reports"));
             AddNavButton("Menu && Categories", "MNU", "Menu", "Micro", () => new frmMenu(), CanRoleSeeTenant("Menu"));
             AddNavButton("Customers", "CUS", "Customers", "Micro", () => new frmCustomers(), CanRoleSeeTenant("Customers"));
-            AddNavButton("Ingredients && Stock", "INV", "Ingredients", "Micro", () => new frmIngredients(), CanRoleSeeTenant("Ingredients"));
+            AddNavButton("Ingredients / Stock", "INV", "Ingredients", "Micro", () => new frmIngredients(), CanRoleSeeTenant("Ingredients"));
             AddNavButton("Supply Chain", "SUP", "Supply chain", "Small", () => new frmSuppliers(), CanRoleSeeTenant("Supply chain"));
             AddNavButton("Business Intelligence", "BI", "Business intelligence", "Small", () => new frmBusinessIntelligence(), CanRoleSeeTenant("Business intelligence"));
             AddNavButton("Payroll", "PRL", "Payroll", "Small", () => new frmPayroll(), CanRoleSeeTenant("Payroll"));
             AddNavButton("Financial Statements", "FIN", "Financial statements", "Small", () => new frmFinancials(), CanRoleSeeTenant("Financial statements"));
-            AddNavButton("Human Resources", "HR", "Human resource", "Medium", () => new frmHR(), CanRoleSeeTenant("Human resource"));
-            AddNavButton("Branches", "BRN", "Branching", "Medium", () => new frmBranches(), CanRoleSeeTenant("Branching"));
+            AddNavButton("Human Resource", "HR", "Human resource", "Medium", () => new frmHR(), CanRoleSeeTenant("Human resource"));
+            AddNavButton("Branching", "BRN", "Branching", "Medium", () => new frmBranches(), CanRoleSeeTenant("Branching"));
 
             if (isOwner || Session.Permissions.Contains("Staff & Permissions"))
                 AddOwnerDirectButton("Staff && Permissions", "STF", () => new frmStaffPermissions());

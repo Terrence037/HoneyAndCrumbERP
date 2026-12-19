@@ -43,7 +43,7 @@ namespace HoneyAndCrumb.Client
             _tabs = new TabControl { Dock = DockStyle.Fill, Font = Theme.LabelFont };
 
             // TAB 1: Stock Levels & Raw Ingredients
-            var tabStock = new TabPage { BackColor = Theme.Cream, Padding = new Padding(6), Text = "Ingredients & Stock Levels" };
+            var tabStock = new TabPage { BackColor = Theme.Cream, Padding = new Padding(6), Text = "Ingredients / Stock Levels" };
 
             var pnlStockTop = new Panel { BackColor = Theme.PearlWhite, BorderStyle = BorderStyle.FixedSingle, Dock = DockStyle.Top, Height = 46 };
             var lblFilter = new Label { AutoSize = true, Font = Theme.LabelFont, ForeColor = Theme.WalnutBrown, Location = new Point(12, 13), Text = "Type:" };

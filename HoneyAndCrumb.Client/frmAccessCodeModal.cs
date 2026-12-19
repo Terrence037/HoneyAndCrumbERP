@@ -22,7 +22,7 @@ namespace HoneyAndCrumb.Client
 
         private void InitializeModal(string actionDescription)
         {
-            this.Text = "Manager / Admin Authorization";
+            this.Text = "Manager / Owner Authorization";
             this.FormBorderStyle = FormBorderStyle.FixedDialog;
             this.StartPosition = FormStartPosition.CenterParent;
             this.MaximizeBox = false;
@@ -42,7 +42,7 @@ namespace HoneyAndCrumb.Client
                 Font = new Font("Segoe UI", 11.5F, FontStyle.Bold),
                 ForeColor = Theme.LightHoney,
                 Padding = new Padding(14, 0, 14, 0),
-                Text = "🔒  Manager / Admin Access Required",
+                Text = "🔒  Manager / Owner Access Required",
                 TextAlign = ContentAlignment.MiddleLeft
             };
             header.Controls.Add(lblTitle);
@@ -54,7 +54,7 @@ namespace HoneyAndCrumb.Client
                 ForeColor = Theme.Espresso,
                 Location = new Point(20, 62),
                 Size = new Size(400, 40),
-                Text = string.Format("Employee access requires a Manager or Admin access code to {0}.", actionDescription)
+                Text = string.Format("Staff access requires a Manager or Owner access code to {0}.", actionDescription)
             };
 
             var lblPin = new Label
@@ -63,7 +63,7 @@ namespace HoneyAndCrumb.Client
                 Font = Theme.LabelFont,
                 ForeColor = Theme.WalnutBrown,
                 Location = new Point(20, 108),
-                Text = "Manager / Admin Access Code (PIN or Password)"
+                Text = "Manager / Owner Access Code (PIN or Password)"
             };
 
             _txtCode = new TextBox
@@ -119,7 +119,7 @@ namespace HoneyAndCrumb.Client
             _lblError.Text = string.Empty;
             if (string.IsNullOrWhiteSpace(_txtCode.Text))
             {
-                _lblError.Text = "Please enter a Manager or Admin access code.";
+                _lblError.Text = "Please enter a Manager or Owner access code.";
                 return;
             }
 
@@ -141,7 +141,7 @@ namespace HoneyAndCrumb.Client
             {
                 if (this.IsDisposed) return;
                 _lblError.Text = ex.Message.Contains("401")
-                    ? "Invalid Manager or Admin access code."
+                    ? "Invalid Manager or Owner access code."
                     : "Verification failed: " + ex.Message;
                 _txtCode.SelectAll();
                 _txtCode.Focus();

@@ -43,7 +43,7 @@
             this.lblHeader.Font = new System.Drawing.Font("Segoe UI", 16F, System.Drawing.FontStyle.Bold);
             this.lblHeader.ForeColor = System.Drawing.Color.FromArgb(25, 21, 12);
             this.lblHeader.Padding = new System.Windows.Forms.Padding(0, 0, 0, 10);
-            this.lblHeader.Text = "Ingredients & Stock Levels";
+            this.lblHeader.Text = "Ingredients / Stock Levels";
 
             this.gridInventory.Dock = System.Windows.Forms.DockStyle.Top;
             this.gridInventory.MultiSelect = false;
@@ -116,7 +116,7 @@
             this.Controls.Add(this.lblHeader);
             this.Name = "frmIngredients";
             this.Padding = new System.Windows.Forms.Padding(16);
-            this.Text = "Ingredients & Stock";
+            this.Text = "Ingredients / Stock";
             this.Load += new System.EventHandler(this.frmIngredients_Load);
             ((System.ComponentModel.ISupportInitialize)(this.gridInventory)).EndInit();
             this.grpStock.ResumeLayout(false);

@@ -57,7 +57,7 @@
             this.lblHeader.Font = new System.Drawing.Font("Segoe UI", 16F, System.Drawing.FontStyle.Bold);
             this.lblHeader.ForeColor = System.Drawing.Color.FromArgb(25, 21, 12);
             this.lblHeader.Size = new System.Drawing.Size(968, 40);
-            this.lblHeader.Text = "Human Resources — Employees";
+            this.lblHeader.Text = "Human Resource — Employees";
 
             this.chkShowArchived.AutoSize = true;
             this.chkShowArchived.Dock = System.Windows.Forms.DockStyle.Top;
@@ -177,7 +177,7 @@
             this.Controls.Add(this.lblHeader);
             this.Name = "frmHR";
             this.Padding = new System.Windows.Forms.Padding(16);
-            this.Text = "Human Resources";
+            this.Text = "Human Resource";
             this.Load += new System.EventHandler(this.frmHR_Load);
             ((System.ComponentModel.ISupportInitialize)(this.gridEmployees)).EndInit();
             this.grpDetails.ResumeLayout(false);
