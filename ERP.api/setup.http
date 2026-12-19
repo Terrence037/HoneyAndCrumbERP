@@ -1,0 +1,73 @@
+@baseUrl = https://localhost:7247
+
+### 1. Company A
+POST {{baseUrl}}/companies
+Content-Type: application/json
+
+{ "companyCode": "COMP-A", "companyName": "Honey & Crumb Tenant A", "subscriptionPlan": "Micro" }
+
+### 2. Company B
+POST {{baseUrl}}/companies
+Content-Type: application/json
+
+{ "companyCode": "COMP-B", "companyName": "Honey & Crumb Tenant B", "subscriptionPlan": "Micro" }
+
+### 3. Company C
+POST {{baseUrl}}/companies
+Content-Type: application/json
+
+{ "companyCode": "COMP-C", "companyName": "Honey & Crumb Micro Express (COMP-C)", "subscriptionPlan": "Micro" }
+
+### 4. Link A
+POST {{baseUrl}}/company-databases
+Content-Type: application/json
+
+{ "companyId": 1, "serverName": "(localdb)\\mssqllocaldb", "databaseName": "HoneyCrumbTenantA", "credentialKey": "TenantA" }
+
+### 5. Link B
+POST {{baseUrl}}/company-databases
+Content-Type: application/json
+
+{ "companyId": 2, "serverName": "(localdb)\\mssqllocaldb", "databaseName": "HoneyCrumbTenantB", "credentialKey": "TenantB" }
+
+### 6. Link C
+POST {{baseUrl}}/company-databases
+Content-Type: application/json
+
+{ "companyId": 3, "serverName": "(localdb)\\mssqllocaldb", "databaseName": "HoneyCrumbTenantC", "credentialKey": "TenantC" }
+
+### 7. Create all three tenant databases
+POST {{baseUrl}}/company-databases/migrate-all
+
+### 8. Check each tenant
+GET {{baseUrl}}/test-tenant/1
+
+###
+GET {{baseUrl}}/test-tenant/2
+
+###
+GET {{baseUrl}}/test-tenant/3
+
+### 9. Owners
+POST {{baseUrl}}/tenant/1/users
+Content-Type: application/json
+
+{ "username": "owner1", "password": "Owner123!", "fullName": "Tenant A Owner", "role": "Owner", "permissions": [] }
+
+###
+POST {{baseUrl}}/tenant/2/users
+Content-Type: application/json
+
+{ "username": "ownerb", "password": "Owner123!", "fullName": "Tenant B Owner", "role": "Owner", "permissions": [] }
+
+###
+POST {{baseUrl}}/tenant/3/users
+Content-Type: application/json
+
+{ "username": "ownerc", "password": "Owner123!", "fullName": "Tenant C Owner", "role": "Owner", "permissions": [], "overridePin": "1234" }
+
+### 10. Test login (unpinned, so the company code goes in the request)
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{ "companyCode": "COMP-B", "username": "ownerb", "password": "Owner123!" }

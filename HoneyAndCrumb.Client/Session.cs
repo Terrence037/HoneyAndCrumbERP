@@ -21,7 +21,7 @@ namespace HoneyAndCrumb.Client
         private static readonly HashSet<string> MicroModules = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
             "Sales", "Record payment", "Track order status", "Operational reports",
-            "Customers", "Menu", "Ingredients"
+            "Customers", "Menu", "Ingredients", "Staff & Permissions"
         };
 
         private static readonly HashSet<string> SmallModules = new HashSet<string>(MicroModules, StringComparer.OrdinalIgnoreCase)
@@ -37,6 +37,22 @@ namespace HoneyAndCrumb.Client
         private static readonly HashSet<string> SuperAdminModules = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
             "Dashboard", "Manage clients", "Subscriptions", "Business intelligence"
+        };
+
+        // Default access per role, taken from the Use Case Diagram arrows.
+        // Owner is not listed: the Owner has every module included in the plan.
+        public static readonly Dictionary<string, string[]> RoleDefaults =
+            new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["Manager"] = new[]
+            {
+                "Dashboard", "Business intelligence", "Supply chain", "Payroll",
+                "Financial statements", "Human resource", "Branching", "Staff & Permissions"
+            },
+            ["Staff"] = new[]
+            {
+                "Sales", "Record payment", "Track order status", "Operational reports"
+            }
         };
 
         public static void SetPermissions(IEnumerable<string> perms)

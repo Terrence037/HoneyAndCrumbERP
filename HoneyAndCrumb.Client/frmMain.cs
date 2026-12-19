@@ -109,9 +109,11 @@ namespace HoneyAndCrumb.Client
             AddNavButton("Human Resources", "HR", "Human resource", "Medium", () => new frmHR(), CanRoleSeeTenant("Human resource"));
             AddNavButton("Branches", "BRN", "Branching", "Medium", () => new frmBranches(), CanRoleSeeTenant("Branching"));
 
+            if (isOwner || Session.Permissions.Contains("Staff & Permissions"))
+                AddOwnerDirectButton("Staff && Permissions", "STF", () => new frmStaffPermissions());
+
             if (isOwner)
             {
-                AddOwnerDirectButton("Staff && Permissions", "STF", () => new frmStaffPermissions());
                 AddOwnerDirectButton("My Subscription", "SUB", () => new frmOwnerSubscription(() => {
                     lblRoleBadge.Text = string.Format("{0}  •  {1}", (Session.Role ?? "").ToUpperInvariant(), (Session.SubscriptionPlan ?? "Micro").ToUpperInvariant());
                     UpdateConnectionBanner();

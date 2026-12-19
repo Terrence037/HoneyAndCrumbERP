@@ -37,7 +37,7 @@ public class SubscriptionsController : ControllerBase
         var micro = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
             "Sales", "Record payment", "Track order status", "Operational reports",
-            "Customers", "Menu", "Ingredients"
+            "Customers", "Menu", "Ingredients", "Staff & Permissions"
         };
         if (string.Equals(plan, "Micro", StringComparison.OrdinalIgnoreCase)) return micro;
 

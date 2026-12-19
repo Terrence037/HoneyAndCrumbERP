@@ -14,7 +14,9 @@ namespace HoneyAndCrumb.Client
         private static readonly HttpClient _http = new HttpClient { Timeout = TimeSpan.FromSeconds(15) };
         private static readonly HttpClient _probe = new HttpClient { Timeout = TimeSpan.FromSeconds(10) };
 
-        private static readonly Uri CloudUri = new Uri("http://honeycrumb.runasp.net/");
+        //private static readonly Uri CloudUri = new Uri("http://honeycrumb.runasp.net/");
+
+        private static readonly Uri CloudUri = new Uri("https://localhost:7247/");
         private static readonly Uri LocalUri = new Uri("https://localhost:7247/");
 
         private static readonly string QueuePath = Path.Combine(

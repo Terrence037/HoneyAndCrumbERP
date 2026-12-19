@@ -86,7 +86,11 @@ public class UsersController : ControllerBase
         foreach (var addon in await _masterDb.CompanyAddOns.Where(a => a.CompanyId == companyId).Select(a => a.ModuleName).ToListAsync())
             allowedPlanModules.Add(addon);
 
-        var validPermissions = (req.Permissions ?? new List<string>())
+        // Use Case Diagram defaults apply when the caller sends no permission list.
+        var requestedPermissions = req.Permissions
+            ?? (RoleDefaults.TryGetValue(role, out var roleDefaults) ? roleDefaults.ToList() : new List<string>());
+
+        var validPermissions = requestedPermissions
             .Where(m => allowedPlanModules.Contains(m.Trim()))
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToList();
@@ -210,12 +214,24 @@ public class UsersController : ControllerBase
         return Ok(new { user.Id, user.IsActive, user.ArchivedAt });
     }
 
+    // Default access per role, from the Use Case Diagram. The Owner gets every module in the plan.
+    private static readonly Dictionary<string, string[]> RoleDefaults =
+        new(StringComparer.OrdinalIgnoreCase)
+        {
+            ["Manager"] = new[]
+            {
+                "Dashboard", "Business intelligence", "Supply chain", "Payroll",
+                "Financial statements", "Human resource", "Branching", "Staff & Permissions"
+            },
+            ["Staff"] = new[] { "Sales", "Record payment", "Track order status", "Operational reports" }
+        };
+
     private static HashSet<string> AllowedModulesForPlan(string plan)
     {
         var micro = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
             "Sales", "Record payment", "Track order status", "Operational reports",
-            "Customers", "Menu", "Ingredients"
+            "Customers", "Menu", "Ingredients", "Staff & Permissions"
         };
         if (string.Equals(plan, "Micro", StringComparison.OrdinalIgnoreCase)) return micro;
 

@@ -24,7 +24,7 @@ namespace HoneyAndCrumb.Client
             "Dashboard", "Sales", "Record payment", "Track order status",
             "Customers", "Menu", "Ingredients", "Supply chain",
             "Operational reports", "Business intelligence", "Human resource",
-            "Payroll", "Financial statements", "Branching"
+            "Payroll", "Financial statements", "Branching", "Staff & Permissions"
         };
 
         public frmStaffPermissions()
@@ -97,11 +97,26 @@ namespace HoneyAndCrumb.Client
                     chkPermissions.Items.Add(m, false);
             }
 
+            cboNewRole.SelectedIndexChanged += (s, e) => ApplyRoleDefaults();
+            ApplyRoleDefaults();
+
             Theme.AddSearchBar(this, gridUsers, "Search Staff:", q =>
             {
                 _searchQuery = q;
                 BindGrid();
             });
+        }
+
+        // Pre-ticks the default modules for the role chosen in "Grant Login & Role".
+        // The Owner can still tick or untick anything before creating the account.
+        private void ApplyRoleDefaults()
+        {
+            string role = cboNewRole.SelectedItem as string;
+            string[] defaults;
+            if (role == null || !Session.RoleDefaults.TryGetValue(role, out defaults)) defaults = new string[0];
+            var set = new HashSet<string>(defaults, StringComparer.OrdinalIgnoreCase);
+            for (int i = 0; i < chkPermissions.Items.Count; i++)
+                chkPermissions.SetItemChecked(i, set.Contains(chkPermissions.Items[i].ToString()));
         }
 
         private async void frmStaffPermissions_Load(object sender, EventArgs e)

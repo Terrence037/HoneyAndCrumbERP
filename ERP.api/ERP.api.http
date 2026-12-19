@@ -168,7 +168,7 @@ Content-Type: application/json
 }
 
 ###
-POST https://localhost:7247/tenant/3/users
+POST https://localhost:7247/tenant/3/usersj
 Content-Type: application/json
 
 {
