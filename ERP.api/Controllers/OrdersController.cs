@@ -274,7 +274,7 @@ public class OrdersController : ControllerBase
         if (order is null) return NotFound();
 
         var allowedStatuses = new[] { "Pending", "Baking", "Ready", "Completed", "Cancelled" };
-        string nextStatus = allowedStatuses.FirstOrDefault(s =>
+        string? nextStatus = allowedStatuses.FirstOrDefault(s =>
             string.Equals(s, req.OrderStatus?.Trim(), StringComparison.OrdinalIgnoreCase));
         if (nextStatus is null)
             return BadRequest(new { message = "Order status must be Pending, Baking, Ready, Completed or Cancelled." });

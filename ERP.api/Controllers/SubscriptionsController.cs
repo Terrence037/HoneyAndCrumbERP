@@ -92,10 +92,11 @@ public class SubscriptionsController : ControllerBase
         var company = await _masterDb.Companies.FirstOrDefaultAsync(c => c.CompanyId == companyId);
         if (company is null) return NotFound(new { message = "Company not found." });
 
-        if (!PlanPrices.TryGetValue(req.PlanName?.Trim() ?? "", out decimal basePrice))
+        var requestedPlanName = req.PlanName?.Trim() ?? "";
+        if (!PlanPrices.TryGetValue(requestedPlanName, out decimal basePrice))
             return BadRequest(new { message = "Invalid plan. Choose Micro, Small, or Medium." });
 
-        var canonicalPlan = PlanPrices.Keys.First(k => k.Equals(req.PlanName.Trim(), StringComparison.OrdinalIgnoreCase));
+        var canonicalPlan = PlanPrices.Keys.First(k => k.Equals(requestedPlanName, StringComparison.OrdinalIgnoreCase));
         var includedModules = PlanBaseModules(canonicalPlan);
 
         // Only charge for valid add-ons NOT already included in the chosen base plan

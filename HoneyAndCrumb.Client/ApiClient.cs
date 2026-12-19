@@ -40,7 +40,7 @@ namespace HoneyAndCrumb.Client
 
         // LOCAL MODE (presentation): every tenant database is on this computer and the app talks only to
         // the local API. Set CloudEnabled to true to bring back the cloud backup, offline queue and sync.
-        private const bool CloudEnabled = false;
+        private static readonly bool CloudEnabled = false;
 
         private static readonly Uri CloudUri = new Uri("http://honeycrumb.runasp.net/");
         private static readonly Uri LocalUri = new Uri("https://localhost:7247/");

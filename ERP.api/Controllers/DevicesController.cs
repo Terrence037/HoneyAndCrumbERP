@@ -33,7 +33,7 @@ public class DevicesController : ControllerBase
         {
             CompanyId = req.CompanyId,
             DeviceCode = req.DeviceCode.Trim(),
-            DeviceName = req.DeviceName.Trim(),
+            DeviceName = (req.DeviceName ?? string.Empty).Trim(),
             IsActive = true,
             CreatedAt = DateTime.UtcNow
         };

@@ -289,7 +289,7 @@ namespace HoneyAndCrumb.Client
             }
 
             // Keep a visible focus cue for keyboard users (Tab navigation).
-            if (btn.Focused && btn.ShowFocusCues && btn.Enabled)
+            if (btn.Focused && btn.Enabled)
             {
                 var focusRect = Rectangle.Inflate(rect, -3, -3);
                 using (var focusPath = RoundedRect(focusRect, 6))
