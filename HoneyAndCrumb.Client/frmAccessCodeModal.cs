@@ -140,7 +140,7 @@ namespace HoneyAndCrumb.Client
             catch (Exception ex)
             {
                 if (this.IsDisposed) return;
-                _lblError.Text = ex.Message.Contains("401")
+                _lblError.Text = ApiException.IsUnauthorized(ex)
                     ? "Invalid Manager or Owner access code."
                     : "Verification failed: " + ex.Message;
                 _txtCode.SelectAll();

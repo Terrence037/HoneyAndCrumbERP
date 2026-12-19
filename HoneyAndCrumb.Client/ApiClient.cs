@@ -7,9 +7,32 @@ using System.Net.Http.Headers;
 using System.Text;
 using System.Threading.Tasks;
 using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 
 namespace HoneyAndCrumb.Client
 {
+    /// <summary>
+    /// A failed API call. <see cref="Exception.Message"/> is a short, readable sentence that is
+    /// safe to show to the user; the raw server response is kept in <see cref="ResponseBody"/>.
+    /// </summary>
+    public class ApiException : Exception
+    {
+        public int StatusCode { get; private set; }
+        public string ResponseBody { get; private set; }
+
+        public ApiException(int statusCode, string message, string responseBody) : base(message)
+        {
+            StatusCode = statusCode;
+            ResponseBody = responseBody;
+        }
+
+        public static bool IsUnauthorized(Exception ex)
+        {
+            var api = ex as ApiException;
+            return api != null && api.StatusCode == 401;
+        }
+    }
+
     public static class ApiClient
     {
         private static readonly HttpClient _http = new HttpClient { Timeout = TimeSpan.FromSeconds(15) };
@@ -198,8 +221,46 @@ namespace HoneyAndCrumb.Client
             HttpResponseMessage response = await _http.SendAsync(req);
             string json = await response.Content.ReadAsStringAsync();
             if (!response.IsSuccessStatusCode)
-                throw new Exception(string.Format("API error ({0}): {1}", (int)response.StatusCode, json));
+                throw new ApiException((int)response.StatusCode, ExtractErrorMessage((int)response.StatusCode, json), json);
             return string.IsNullOrWhiteSpace(json) ? default(T) : JsonConvert.DeserializeObject<T>(json);
+        }
+
+        // Turns a server error response into one readable sentence for the user.
+        private static string ExtractErrorMessage(int status, string body)
+        {
+            try
+            {
+                var obj = JToken.Parse(body) as JObject;
+                if (obj != null)
+                {
+                    string msg = (string)obj["message"] ?? (string)obj["detail"];
+                    if (!string.IsNullOrWhiteSpace(msg)) return msg;
+
+                    var errors = obj["errors"] as JObject;       // model-validation errors
+                    if (errors != null)
+                    {
+                        foreach (var prop in errors.Properties())
+                        {
+                            var list = prop.Value as JArray;
+                            if (list != null && list.Count > 0) return (string)list[0];
+                        }
+                    }
+                }
+            }
+            catch { /* not JSON - use the generic text below */ }
+
+            switch (status)
+            {
+                case 400: return "The request was not accepted. Please check the details and try again.";
+                case 401: return "Your session has expired or the sign-in details are not valid. Please sign in again.";
+                case 403: return "You do not have permission to do that.";
+                case 404: return "The requested record could not be found.";
+                case 409: return "This conflicts with an existing record.";
+                default:
+                    return status >= 500
+                        ? "The server ran into a problem. Please try again in a moment."
+                        : string.Format("The request failed (error {0}).", status);
+            }
         }
 
         private static bool IsNetworkFailure(Exception ex) => ex is HttpRequestException || ex is TaskCanceledException;

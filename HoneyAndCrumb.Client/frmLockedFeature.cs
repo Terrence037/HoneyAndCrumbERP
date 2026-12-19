@@ -14,6 +14,9 @@ namespace HoneyAndCrumb.Client
             lblMessage.Text = string.Format(
                 "Your company ({0}) is currently subscribed to the {1} plan, which does not include {2}.",
                 Session.CompanyName, Session.SubscriptionPlan ?? "Micro", moduleName);
+            lblHint.Text = string.Equals(Session.Role, "Owner", StringComparison.OrdinalIgnoreCase)
+                ? "Open My Subscription to upgrade your plan or add this module."
+                : "Ask your Owner to upgrade the subscription or add this module.";
             CenterCard();
         }
 

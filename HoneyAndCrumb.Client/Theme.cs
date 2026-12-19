@@ -162,6 +162,25 @@ namespace HoneyAndCrumb.Client
 
             grid.AlternatingRowsDefaultCellStyle.BackColor = Eggshell;
             grid.AlternatingRowsDefaultCellStyle.ForeColor = Espresso;
+
+            // Friendly empty state instead of a blank white box.
+            grid.Paint -= DrawEmptyState;
+            grid.Paint += DrawEmptyState;
+        }
+
+        private static void DrawEmptyState(object sender, PaintEventArgs e)
+        {
+            var grid = (DataGridView)sender;
+            // Only once data has been bound (so nothing flashes while a screen is still loading).
+            if (grid.DataSource == null || grid.RowCount > 0) return;
+
+            var area = grid.ClientRectangle;
+            area.Y += grid.ColumnHeadersHeight;
+            area.Height -= grid.ColumnHeadersHeight;
+            if (area.Height <= 0) return;
+
+            TextRenderer.DrawText(e.Graphics, "No records to display.", BodyFont, area, WalnutBrown,
+                TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine);
         }
 
         public static ToolStripRenderer CreateMenuRenderer()

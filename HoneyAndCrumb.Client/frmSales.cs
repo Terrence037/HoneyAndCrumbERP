@@ -29,6 +29,21 @@ namespace HoneyAndCrumb.Client
             _cboBranch = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Font = Theme.BodyFont, Location = new System.Drawing.Point(494, 30), Size = new System.Drawing.Size(210, 25) };
             pnlTop.Controls.Add(lblBr);
             pnlTop.Controls.Add(_cboBranch);
+
+            // Keyboard flow for fast order entry: Enter adds the item, Delete removes the selected line.
+            numQty.KeyDown += (s, e) =>
+            {
+                if (e.KeyCode != Keys.Enter) return;
+                e.SuppressKeyPress = true;
+                e.Handled = true;
+                btnAddItem.PerformClick();
+            };
+            gridLines.KeyDown += (s, e) =>
+            {
+                if (e.KeyCode != Keys.Delete) return;
+                e.Handled = true;
+                btnRemoveItem.PerformClick();
+            };
         }
 
         private async void frmSales_Load(object sender, EventArgs e)

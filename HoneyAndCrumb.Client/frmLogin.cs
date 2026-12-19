@@ -10,16 +10,28 @@ namespace HoneyAndCrumb.Client
             InitializeComponent();
             lblError.Text = string.Empty;
             this.Load += frmLogin_Load;
+
+            // Keep the connection label in step with the real connection state.
+            ApiClient.StatusChanged += UpdateServerLabel;
+            this.FormClosed += (s, e) => ApiClient.StatusChanged -= UpdateServerLabel;
+        }
+
+        private void UpdateServerLabel()
+        {
+            if (IsDisposed || !IsHandleCreated) return;
+            if (InvokeRequired) { BeginInvoke(new Action(UpdateServerLabel)); return; }
+            if (lblServer == null) return;
+
+            lblServer.Text = ApiClient.IsOffline
+                ? "● Offline Mode: Using Local Backup"
+                : "● Connected: Cloud Server";
+            lblServer.ForeColor = ApiClient.IsOffline ? Theme.WarningAmber : Theme.SuccessGreen;
         }
 
         private void frmLogin_Load(object sender, EventArgs e)
         {
-            if (lblServer != null)
-            {
-                lblServer.Text = ApiClient.IsOffline
-                    ? "● Offline Mode: Using Local Backup"
-                    : "● Connected: Cloud Server";
-            }
+            UpdateServerLabel();
+            txtUser.Focus();
         }
 
         private async void btnLogin_Click(object sender, EventArgs e)
@@ -85,9 +97,11 @@ namespace HoneyAndCrumb.Client
             }
             catch (Exception ex)
             {
-                lblError.Text = ex.Message.Contains("401")
+                lblError.Text = ApiException.IsUnauthorized(ex)
                     ? "Invalid username or password."
                     : "Unable to sign in: " + ex.Message;
+                txtPassword.SelectAll();
+                txtPassword.Focus();
             }
             finally
             {

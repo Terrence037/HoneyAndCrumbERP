@@ -56,7 +56,7 @@
             this.lblBrandSubtitle.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Bold);
             this.lblBrandSubtitle.ForeColor = System.Drawing.Color.FromArgb(203, 170, 96);
             this.lblBrandSubtitle.Location = new System.Drawing.Point(31, 60);
-            this.lblBrandSubtitle.Text = "HOME BAKERY  •  TENANT C ERP";
+            this.lblBrandSubtitle.Text = "BAKERY ERP SYSTEM";
 
             this.pnlCard.BackColor = System.Drawing.Color.FromArgb(255, 251, 247);
             this.pnlCard.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
