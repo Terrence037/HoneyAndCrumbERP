@@ -361,3 +361,11 @@ MigrationBackup/
 
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
+# Local backup snapshots and patches (use git history instead)
+_backup_*/
+*.patch
+
+# Never commit real environment settings or secrets
+appsettings.Production.json
+appsettings.*.local.json
+secrets.json

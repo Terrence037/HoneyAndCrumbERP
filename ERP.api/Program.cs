@@ -22,6 +22,7 @@ builder.Services.AddDbContext<TenantErpDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("TenantErp")));
 
 builder.Services.AddControllers();
+builder.Services.AddProblemDetails();
 builder.Services.AddOpenApi();
 
 builder.Services.AddScoped<ITenantDatabaseResolver, TenantDatabaseResolver>();
@@ -32,6 +33,13 @@ var app = builder.Build();
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
+}
+
+// Return a consistent JSON error body instead of a stack trace or HTML page.
+if (!app.Environment.IsDevelopment())
+{
+    app.UseExceptionHandler();
+    app.UseStatusCodePages();
 }
 
 app.UseHttpsRedirection();
