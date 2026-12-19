@@ -1,5 +1,7 @@
 ﻿using System;
 using System.Drawing;
+using System.Drawing.Drawing2D;
+using System.Runtime.CompilerServices;
 using System.Windows.Forms;
 
 namespace HoneyAndCrumb.Client
@@ -92,6 +94,7 @@ namespace HoneyAndCrumb.Client
             btn.ForeColor = Espresso;
             btn.Font = LabelFont;
             btn.Cursor = Cursors.Hand;
+            MakeRounded(btn);
         }
 
         public static void StyleDarkButton(Button btn)
@@ -103,6 +106,7 @@ namespace HoneyAndCrumb.Client
             btn.ForeColor = Cream;
             btn.Font = LabelFont;
             btn.Cursor = Cursors.Hand;
+            MakeRounded(btn);
         }
 
         public static void StyleSecondaryButton(Button btn)
@@ -115,6 +119,7 @@ namespace HoneyAndCrumb.Client
             btn.ForeColor = Espresso;
             btn.Font = LabelFont;
             btn.Cursor = Cursors.Hand;
+            MakeRounded(btn);
         }
 
         public static void StyleDangerButton(Button btn)
@@ -127,13 +132,15 @@ namespace HoneyAndCrumb.Client
             btn.ForeColor = ErrorCrimson;
             btn.Font = LabelFont;
             btn.Cursor = Cursors.Hand;
+            MakeRounded(btn);
         }
 
         public static void StyleDataGrid(DataGridView grid)
         {
             grid.BackgroundColor = PureWhite;
-            grid.BorderStyle = BorderStyle.FixedSingle;
-            grid.GridColor = Color.FromArgb(228, 214, 185);
+            grid.BorderStyle = BorderStyle.None;
+            grid.CellBorderStyle = DataGridViewCellBorderStyle.SingleHorizontal;   // thin row dividers only
+            grid.GridColor = Color.FromArgb(238, 228, 208);
             grid.EnableHeadersVisualStyles = false;
             grid.RowHeadersVisible = false;
             grid.AllowUserToAddRows = false;
@@ -141,26 +148,29 @@ namespace HoneyAndCrumb.Client
             grid.AllowUserToResizeRows = false;
             grid.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
             grid.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
-            grid.RowTemplate.Height = 34;
+            grid.RowTemplate.Height = 38;
 
-            grid.ColumnHeadersBorderStyle = DataGridViewHeaderBorderStyle.None;
-            grid.ColumnHeadersHeight = 38;
+            grid.ColumnHeadersBorderStyle = DataGridViewHeaderBorderStyle.Single;
+            grid.ColumnHeadersHeight = 42;
             grid.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.DisableResizing;
-            grid.ColumnHeadersDefaultCellStyle.BackColor = Espresso;
-            grid.ColumnHeadersDefaultCellStyle.ForeColor = Cream;
+            // Light, quiet header (dark text on a warm tint) instead of a heavy dark bar.
+            grid.ColumnHeadersDefaultCellStyle.BackColor = Color.FromArgb(250, 243, 230);
+            grid.ColumnHeadersDefaultCellStyle.ForeColor = WalnutBrown;
             grid.ColumnHeadersDefaultCellStyle.Font = LabelFont;
-            grid.ColumnHeadersDefaultCellStyle.SelectionBackColor = Espresso;
-            grid.ColumnHeadersDefaultCellStyle.SelectionForeColor = Cream;
-            grid.ColumnHeadersDefaultCellStyle.Padding = new Padding(8, 0, 8, 0);
+            grid.ColumnHeadersDefaultCellStyle.SelectionBackColor = Color.FromArgb(250, 243, 230);
+            grid.ColumnHeadersDefaultCellStyle.SelectionForeColor = WalnutBrown;
+            grid.ColumnHeadersDefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleLeft;
+            grid.ColumnHeadersDefaultCellStyle.Padding = new Padding(10, 0, 10, 0);
 
             grid.DefaultCellStyle.BackColor = PureWhite;
             grid.DefaultCellStyle.ForeColor = Espresso;
             grid.DefaultCellStyle.Font = BodyFont;
             grid.DefaultCellStyle.SelectionBackColor = Buttercream;
             grid.DefaultCellStyle.SelectionForeColor = Espresso;
-            grid.DefaultCellStyle.Padding = new Padding(8, 2, 8, 2);
+            grid.DefaultCellStyle.Padding = new Padding(10, 2, 10, 2);
 
-            grid.AlternatingRowsDefaultCellStyle.BackColor = Eggshell;
+            // No zebra striping: the row dividers carry the structure.
+            grid.AlternatingRowsDefaultCellStyle.BackColor = PureWhite;
             grid.AlternatingRowsDefaultCellStyle.ForeColor = Espresso;
 
             // Friendly empty state instead of a blank white box.
@@ -181,6 +191,198 @@ namespace HoneyAndCrumb.Client
 
             TextRenderer.DrawText(e.Graphics, "No records to display.", BodyFont, area, WalnutBrown,
                 TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine);
+        }
+
+        // ------------------------------------------------------------------
+        // Modern look: rounded, anti-aliased buttons and an icon sidebar.
+        // ------------------------------------------------------------------
+        private class VisualState { public bool Hover; public bool Down; }
+
+        private static readonly ConditionalWeakTable<Button, VisualState> ButtonStates =
+            new ConditionalWeakTable<Button, VisualState>();
+
+        private static bool? _symbolFont;
+        private static Font _navIconFont;
+
+        /// <summary>True when the Segoe UI Symbol font (used for sidebar icons) is installed.</summary>
+        public static bool SymbolFontAvailable
+        {
+            get
+            {
+                if (!_symbolFont.HasValue)
+                {
+                    bool found = false;
+                    foreach (var family in FontFamily.Families)
+                    {
+                        if (string.Equals(family.Name, "Segoe UI Symbol", StringComparison.OrdinalIgnoreCase)) { found = true; break; }
+                    }
+                    _symbolFont = found;
+                }
+                return _symbolFont.Value;
+            }
+        }
+
+        private static VisualState AttachState(Button btn, out bool isNew)
+        {
+            VisualState state;
+            if (ButtonStates.TryGetValue(btn, out state)) { isNew = false; return state; }
+
+            state = new VisualState();
+            ButtonStates.Add(btn, state);
+            isNew = true;
+
+            btn.MouseEnter += (s, e) => { state.Hover = true; btn.Invalidate(); };
+            btn.MouseLeave += (s, e) => { state.Hover = false; state.Down = false; btn.Invalidate(); };
+            btn.MouseDown += (s, e) => { state.Down = true; btn.Invalidate(); };
+            btn.MouseUp += (s, e) => { state.Down = false; btn.Invalidate(); };
+            btn.GotFocus += (s, e) => btn.Invalidate();
+            btn.LostFocus += (s, e) => btn.Invalidate();
+
+            try   // reduces flicker while repainting; purely cosmetic, so never fail on it
+            {
+                typeof(Control).GetMethod("SetStyle", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
+                    .Invoke(btn, new object[] { ControlStyles.OptimizedDoubleBuffer, true });
+            }
+            catch { }
+            return state;
+        }
+
+        private static void MakeRounded(Button btn)
+        {
+            bool isNew;
+            var state = AttachState(btn, out isNew);
+            if (!isNew) { btn.Invalidate(); return; }
+            btn.Paint += (s, e) => PaintRoundedButton(btn, state, e.Graphics);
+        }
+
+        /// <summary>Gives a sidebar button an icon, a rounded hover/selected pill and an accent bar.</summary>
+        public static void StyleNavButton(Button btn, string glyph)
+        {
+            if (!SymbolFontAvailable || string.IsNullOrEmpty(glyph)) return;
+            bool isNew;
+            var state = AttachState(btn, out isNew);
+            if (!isNew) return;
+            btn.Paint += (s, e) => PaintNavButton(btn, state, glyph, e.Graphics);
+        }
+
+        private static void PaintRoundedButton(Button btn, VisualState state, Graphics g)
+        {
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            Color surface = SurfaceColor(btn);
+            using (var surfaceBrush = new SolidBrush(surface))
+                g.FillRectangle(surfaceBrush, btn.ClientRectangle);   // hide the square flat-button background
+
+            Color fill = btn.BackColor;
+            if (!btn.Enabled) fill = Blend(fill, surface, 0.55f);
+            else if (state.Down) fill = Blend(fill, Color.Black, 0.12f);
+            else if (state.Hover && !btn.FlatAppearance.MouseOverBackColor.IsEmpty) fill = btn.FlatAppearance.MouseOverBackColor;
+
+            var rect = new Rectangle(0, 0, btn.Width - 1, btn.Height - 1);
+            using (var path = RoundedRect(rect, 8))
+            {
+                using (var brush = new SolidBrush(fill)) g.FillPath(brush, path);
+                if (btn.FlatAppearance.BorderSize > 0)
+                {
+                    Color border = btn.Enabled ? btn.FlatAppearance.BorderColor : Blend(btn.FlatAppearance.BorderColor, surface, 0.5f);
+                    using (var pen = new Pen(border, 1f)) g.DrawPath(pen, path);
+                }
+            }
+
+            // Keep a visible focus cue for keyboard users (Tab navigation).
+            if (btn.Focused && btn.ShowFocusCues && btn.Enabled)
+            {
+                var focusRect = Rectangle.Inflate(rect, -3, -3);
+                using (var focusPath = RoundedRect(focusRect, 6))
+                using (var focusPen = new Pen(Color.FromArgb(150, WalnutBrown), 1f) { DashStyle = DashStyle.Dot })
+                    g.DrawPath(focusPen, focusPath);
+            }
+
+            Color text = btn.Enabled ? btn.ForeColor : Blend(btn.ForeColor, fill, 0.55f);
+            var textRect = new Rectangle(btn.Padding.Left, btn.Padding.Top,
+                Math.Max(0, btn.Width - btn.Padding.Horizontal), Math.Max(0, btn.Height - btn.Padding.Vertical));
+            TextRenderer.DrawText(g, btn.Text, btn.Font, textRect, text, FlagsFor(btn.TextAlign));
+        }
+
+        private static void PaintNavButton(Button btn, VisualState state, string glyph, Graphics g)
+        {
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            Color surface = SurfaceColor(btn);
+            using (var surfaceBrush = new SolidBrush(surface))
+                g.FillRectangle(surfaceBrush, btn.ClientRectangle);
+
+            // The selected item is the one the sidebar has painted CoffeeBrown.
+            bool active = btn.BackColor.ToArgb() == CoffeeBrown.ToArgb();
+            Color fill = active ? CoffeeBrown : (state.Hover ? Blend(surface, CoffeeBrown, 0.6f) : surface);
+
+            var rect = new Rectangle(0, 0, btn.Width - 1, btn.Height - 1);
+            using (var path = RoundedRect(rect, 8))
+            using (var brush = new SolidBrush(fill))
+                g.FillPath(brush, path);
+
+            bool collapsed = btn.Width < 100;
+            if (active && !collapsed)
+            {
+                using (var bar = new SolidBrush(LightHoney))
+                    g.FillRectangle(bar, 0, 8, 3, Math.Max(0, btn.Height - 16));
+            }
+
+            if (_navIconFont == null) _navIconFont = new Font("Segoe UI Symbol", 11F, FontStyle.Regular);
+            var iconRect = collapsed ? btn.ClientRectangle : new Rectangle(8, 0, 30, btn.Height);
+            TextRenderer.DrawText(g, glyph, _navIconFont, iconRect, btn.ForeColor,
+                TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix);
+
+            if (!collapsed)
+            {
+                var labelRect = new Rectangle(44, 0, Math.Max(0, btn.Width - 50), btn.Height);
+                TextRenderer.DrawText(g, btn.Text, btn.Font, labelRect, btn.ForeColor,
+                    TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine |
+                    TextFormatFlags.EndEllipsis | TextFormatFlags.HidePrefix);
+            }
+        }
+
+        private static Color SurfaceColor(Control c)
+        {
+            for (var p = c.Parent; p != null; p = p.Parent)
+                if (p.BackColor.A == 255) return p.BackColor;
+            return SystemColors.Control;
+        }
+
+        private static Color Blend(Color a, Color b, float t)
+        {
+            return Color.FromArgb(
+                (int)(a.R + (b.R - a.R) * t),
+                (int)(a.G + (b.G - a.G) * t),
+                (int)(a.B + (b.B - a.B) * t));
+        }
+
+        private static GraphicsPath RoundedRect(Rectangle r, int radius)
+        {
+            var path = new GraphicsPath();
+            int d = Math.Min(radius * 2, Math.Min(r.Width, r.Height));
+            if (d <= 0) { path.AddRectangle(r); return path; }
+            path.AddArc(r.X, r.Y, d, d, 180, 90);
+            path.AddArc(r.Right - d, r.Y, d, d, 270, 90);
+            path.AddArc(r.Right - d, r.Bottom - d, d, d, 0, 90);
+            path.AddArc(r.X, r.Bottom - d, d, d, 90, 90);
+            path.CloseFigure();
+            return path;
+        }
+
+        private static TextFormatFlags FlagsFor(ContentAlignment a)
+        {
+            var f = TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis | TextFormatFlags.HidePrefix;
+            switch (a)
+            {
+                case ContentAlignment.TopLeft: return f | TextFormatFlags.Left | TextFormatFlags.Top;
+                case ContentAlignment.TopCenter: return f | TextFormatFlags.HorizontalCenter | TextFormatFlags.Top;
+                case ContentAlignment.TopRight: return f | TextFormatFlags.Right | TextFormatFlags.Top;
+                case ContentAlignment.MiddleLeft: return f | TextFormatFlags.Left | TextFormatFlags.VerticalCenter;
+                case ContentAlignment.MiddleRight: return f | TextFormatFlags.Right | TextFormatFlags.VerticalCenter;
+                case ContentAlignment.BottomLeft: return f | TextFormatFlags.Left | TextFormatFlags.Bottom;
+                case ContentAlignment.BottomCenter: return f | TextFormatFlags.HorizontalCenter | TextFormatFlags.Bottom;
+                case ContentAlignment.BottomRight: return f | TextFormatFlags.Right | TextFormatFlags.Bottom;
+                default: return f | TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter;
+            }
         }
 
         public static ToolStripRenderer CreateMenuRenderer()

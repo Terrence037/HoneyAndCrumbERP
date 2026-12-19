@@ -129,10 +129,10 @@ namespace HoneyAndCrumb.Client
         {
             if (!visible) return;
             bool unlocked = Session.CanAccess(moduleName);
-            string full = unlocked ? label : "🔒  " + label;
+            string full = unlocked ? label : (Theme.SymbolFontAvailable ? label : "🔒  " + label);
             string shortTxt = unlocked ? shortCode : "🔒";
 
-            var btn = CreateSidebarButton(full, shortTxt, unlocked);
+            var btn = CreateSidebarButton(full, shortTxt, unlocked, shortCode);
             btn.Click += (s, e) =>
             {
                 SetActiveNavButton(btn);
@@ -146,7 +146,7 @@ namespace HoneyAndCrumb.Client
 
         private void AddOwnerDirectButton(string label, string shortCode, Func<Form> factory)
         {
-            var btn = CreateSidebarButton(label, shortCode, true);
+            var btn = CreateSidebarButton(label, shortCode, true, shortCode);
             btn.Click += (s, e) =>
             {
                 SetActiveNavButton(btn);
@@ -155,17 +155,17 @@ namespace HoneyAndCrumb.Client
             pnlNav.Controls.Add(btn);
         }
 
-        private Button CreateSidebarButton(string fullText, string shortText, bool unlocked)
+        private Button CreateSidebarButton(string fullText, string shortText, bool unlocked, string glyphKey)
         {
             var btn = new Button
             {
                 Width = 210,
-                Height = 33,
+                Height = 36,
                 FlatStyle = FlatStyle.Flat,
                 Text = fullText,
                 TextAlign = ContentAlignment.MiddleLeft,
                 Padding = new Padding(10, 0, 8, 0),
-                Margin = new Padding(0, 1, 0, 1),
+                Margin = new Padding(0, 2, 0, 2),
                 Font = new Font("Segoe UI", 9.5F, FontStyle.Bold),
                 BackColor = Theme.Espresso,
                 ForeColor = unlocked ? Theme.Cream : Theme.Camel,
@@ -175,7 +175,35 @@ namespace HoneyAndCrumb.Client
             btn.FlatAppearance.BorderSize = 0;
             btn.FlatAppearance.MouseOverBackColor = Theme.CoffeeBrown;
             _navTip.SetToolTip(btn, fullText);
+            Theme.StyleNavButton(btn, unlocked ? GlyphFor(glyphKey) : "\U0001F512");
             return btn;
+        }
+
+        // One small icon per sidebar entry (Segoe UI Symbol). Unknown keys fall back to the text code.
+        private static string GlyphFor(string key)
+        {
+            switch (key)
+            {
+                case "DB": return "\U0001F4CA";    // dashboard
+                case "POS": return "\U0001F6D2";   // sales
+                case "PAY": return "\U0001F4B3";   // record payment
+                case "ORD": return "\U0001F4CB";   // track order status
+                case "RPT": return "\U0001F4C4";   // operational reports
+                case "MNU": return "\U0001F35E";   // menu
+                case "CUS": return "\U0001F465";   // customers
+                case "INV": return "\U0001F4E6";   // ingredients / stock
+                case "SUP": return "\U0001F69A";   // supply chain
+                case "BI": return "\U0001F4C8";    // business intelligence
+                case "PRL": return "\U0001F4B0";   // payroll
+                case "FIN": return "\U0001F3E6";   // financial statements
+                case "HR": return "\U0001F464";    // human resource
+                case "BRN": return "\U0001F3E2";   // branching
+                case "STF": return "\U0001F511";   // staff & permissions
+                case "SUB": return "\u2B50";        // my subscription
+                case "CL": return "\U0001F3EC";    // manage clients
+                case "SB": return "\U0001F9FE";    // manage subscriptions
+                default: return null;
+            }
         }
 
         private void SetActiveNavButton(Button btn)
