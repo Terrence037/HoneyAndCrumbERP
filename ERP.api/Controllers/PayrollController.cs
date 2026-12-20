@@ -14,7 +14,7 @@ public class PayrollController : ControllerBase
 
     public PayrollController(ITenantDbContextFactory factory) => _factory = factory;
 
-    private static void ComputePh2026Payroll(PayrollRecord r)
+    internal static void ComputePh2026Payroll(PayrollRecord r)
     {
         bool semi = !string.Equals(r.PaySchedule, "Monthly", StringComparison.OrdinalIgnoreCase);
         r.PaySchedule = semi ? "Semi-Monthly" : "Monthly";

@@ -57,6 +57,32 @@ The app currently runs in **local mode** (`CloudEnabled = false` in `ApiClient.c
 4. Keep `PinnedTenant` switched off (it is stored as `_PinnedTenant_off`). When it is on, every company is forced onto one database.
 5. Start `ERP.api`, then the desktop client, and sign in as the Owner of each company in turn.
 
+### Demo data for the three clients
+
+The repo can rebuild the three demo clients (A = Micro, B = Small, C = Medium) with plan-appropriate data, so every machine ends up with the same databases. Stop the API and close any SSMS windows connected to the demo databases, then run this in the `ERP.api` folder:
+
+```
+dotnet run --launch-profile https -- --seed-demo
+```
+
+It drops and recreates each client's tenant database from the migrations (the Master database is created if missing), registers the companies, and resets their users. It only runs in Development, and it only touches databases linked to COMP-A, COMP-B and COMP-C whose names start with `HoneyCrumb`. Use `--no-reset` to fill only databases that are empty.
+
+| Client | Plan | What gets seeded |
+|---|---|---|
+| COMP-A | Micro | menu, ingredients, customers, 55 orders with payments, production batches, stock ledger |
+| COMP-B | Small | everything in Micro, plus 62 orders, suppliers, 14 purchase orders, 5 employees and 25 payroll records |
+| COMP-C | Medium | everything in Small, plus 72 orders, 3 branches, 20 purchase orders, 8 employees and 40 payroll records |
+
+Demo logins (password `Demo1234`, or set `Seed:Demo:Password`; the Owner and Manager access codes are `1234` and `5678`):
+
+| Company code | Owner | Manager | Staff |
+|---|---|---|---|
+| COMP-A | ownera | managera | staffa |
+| COMP-B | ownerb | managerb | staffb |
+| COMP-C | ownerc | managerc | staffc |
+
+If no Super Admin exists, `superadmin` is created with the same password. Do not use this seeder or the demo password anywhere except a development machine.
+
 ### Creating or resetting the Super Admin
 
 If you do not have a Super Admin account (or forgot its password), the API can create one on startup. Keep the values out of git by using user-secrets (run these in the `ERP.api` folder):

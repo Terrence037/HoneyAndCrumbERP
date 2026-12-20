@@ -221,7 +221,7 @@ public class UsersController : ControllerBase
     }
 
     // Default access per role, from the Use Case Diagram. The Owner gets every module in the plan.
-    private static readonly Dictionary<string, string[]> RoleDefaults =
+    internal static readonly Dictionary<string, string[]> RoleDefaults =
         new(StringComparer.OrdinalIgnoreCase)
         {
             ["Manager"] = new[]
@@ -232,7 +232,7 @@ public class UsersController : ControllerBase
             ["Staff"] = new[] { "Sales", "Record payment", "Track order status", "Operational reports" }
         };
 
-    private static HashSet<string> AllowedModulesForPlan(string plan)
+    internal static HashSet<string> AllowedModulesForPlan(string plan)
     {
         var micro = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {

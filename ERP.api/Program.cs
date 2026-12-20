@@ -1,4 +1,5 @@
 using ERP.api.Security;
+using ERP.api.Seeding;
 using ERP.infrastructure.data;
 using ERP.infrastructure.services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -66,6 +67,17 @@ var app = builder.Build();
 using (var seedScope = app.Services.CreateScope())
 {
     await SuperAdminSeeder.EnsureAsync(seedScope.ServiceProvider, app.Configuration, app.Logger);
+}
+
+// One-off command: rebuild the three demo client databases, then exit (no web server is started).
+//   dotnet run --launch-profile https -- --seed-demo          (drop and rebuild)
+//   dotnet run --launch-profile https -- --seed-demo --no-reset  (only fill databases that are empty)
+if (args.Contains("--seed-demo"))
+{
+    var seeded = await DemoDataSeeder.RunAsync(
+        app.Services, app.Configuration, app.Environment, app.Logger, reset: !args.Contains("--no-reset"));
+    Environment.ExitCode = seeded ? 0 : 1;
+    return;
 }
 
 if (!authOptions.Enforce)
