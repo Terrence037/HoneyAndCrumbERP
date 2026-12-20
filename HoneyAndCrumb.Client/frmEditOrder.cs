@@ -11,6 +11,7 @@ namespace HoneyAndCrumb.Client
     public class frmEditOrder : Form
     {
         private readonly int _orderId;
+        private int? _branchId;   // the order's own branch, sent back unchanged when saving
         private readonly BindingList<EditOrderLine> _lines = new BindingList<EditOrderLine>();
         private readonly Dictionary<int, int> _originalQtyByProduct = new Dictionary<int, int>();
         private List<CustomerDto> _customers = new List<CustomerDto>();
@@ -127,6 +128,7 @@ namespace HoneyAndCrumb.Client
                     _customers = await ApiClient.GetAsync<List<CustomerDto>>(string.Format("tenant/{0}/customers", Session.CompanyId)) ?? new List<CustomerDto>();
                     _products = await ApiClient.GetAsync<List<ProductDto>>(string.Format("tenant/{0}/products", Session.CompanyId)) ?? new List<ProductDto>();
                     var detail = await ApiClient.GetAsync<OrderDetailDto>(string.Format("tenant/{0}/orders/{1}", Session.CompanyId, _orderId));
+                    _branchId = detail != null ? detail.branchId : null;
                     if (this.IsDisposed) return;
 
                     _orderNumber = detail.orderNumber;
@@ -283,7 +285,7 @@ namespace HoneyAndCrumb.Client
                         new
                         {
                             customerId = cust.customerId,
-                            branchId = (int?)null,
+                            branchId = _branchId,
                             items = _lines.Select(l => new { productId = l.ProductId, quantity = (decimal)l.Qty }).ToList()
                         });
                 }
@@ -317,6 +319,7 @@ namespace HoneyAndCrumb.Client
         {
             public string orderNumber { get; set; }
             public int customerId { get; set; }
+            public int? branchId { get; set; }
             public decimal paidAmount { get; set; }
             public List<ItemDto> items { get; set; }
         }

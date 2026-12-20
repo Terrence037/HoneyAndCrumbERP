@@ -683,6 +683,7 @@ public static class DemoDataSeeder
 
         var orders = new List<Order>();
         var orderLines = new List<List<(int MenuIndex, decimal Qty)>>();
+        int activeOrders = 0;   // orders from the last week stay open, cycling Pending -> Baking -> Ready
         foreach (var draft in drafts.OrderBy(d => d.Date).ThenBy(d => d.Index))
         {
             int i = draft.Index;
@@ -723,10 +724,10 @@ public static class DemoDataSeeder
             order.VatableSales = vatable;
             order.VatAmount = total - vatable;
 
-            bool recent = date >= Start.AddDays(Days - 2);
+            bool recent = date >= Start.AddDays(Days - 7);
             string status;
             if (!recent && i % 11 == 7) status = "Cancelled";
-            else if (recent) status = new[] { "Pending", "Baking", "Ready" }[rng.Next(3)];
+            else if (recent) status = new[] { "Pending", "Baking", "Ready" }[activeOrders++ % 3];
             else status = "Completed";
             order.OrderStatus = status;
 

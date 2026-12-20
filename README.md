@@ -119,7 +119,7 @@ To bring the cloud backup back later, set `CloudEnabled` to `true` and review th
 - **Stock ledger.** Every change to stock (order, edit, cancel, purchase, production, manual adjustment) writes a stock transaction, so the ledger always explains the quantity on hand.
 - **Procurement.** A purchase order is Pending until received; receiving adds stock once. Archived purchase orders cannot be received.
 - **Production.** A batch consumes the product's recipe ingredients and adds finished stock. It is refused if an ingredient is short.
-- **Payroll.** Contributions and withholding tax are computed on save. There is one payroll record per employee and pay period, and a Paid record can no longer be edited.
+- **Payroll.** Contributions and withholding tax are computed on save. The Payroll screen has a "+ New employee" link, so a Small plan (which has no Human Resource screen) can still add the employees it pays. There is one payroll record per employee and pay period, and a Paid record can no longer be edited.
 - **Onboarding.** The Super Admin registers a client company (plan Micro, Small or Medium), links its database, and creates the Owner, who then sets up Managers and Staff.
 
 ## Security

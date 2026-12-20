@@ -27,8 +27,11 @@ namespace HoneyAndCrumb.Client
             gridLines.DataSource = _lines;
             var lblBr = new Label { AutoSize = true, Font = Theme.LabelFont, ForeColor = Theme.WalnutBrown, Location = new System.Drawing.Point(494, 10), Text = "Branch" };
             _cboBranch = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Font = Theme.BodyFont, Location = new System.Drawing.Point(494, 30), Size = new System.Drawing.Size(210, 25) };
-            pnlTop.Controls.Add(lblBr);
-            pnlTop.Controls.Add(_cboBranch);
+            if (Session.PlanIncludes("Branching"))   // only plans with the Branching module pick a branch
+            {
+                pnlTop.Controls.Add(lblBr);
+                pnlTop.Controls.Add(_cboBranch);
+            }
 
             // Keyboard flow for fast order entry: Enter adds the item, Delete removes the selected line.
             numQty.KeyDown += (s, e) =>
@@ -73,7 +76,9 @@ namespace HoneyAndCrumb.Client
                 cboProduct.DataSource = _products;
                 cboProduct.DisplayMember = "DisplayText";
                 cboProduct.ValueMember = "productId";
-                var branches = await ApiClient.GetAsync<List<BranchItem>>(string.Format("tenant/{0}/branches", Session.CompanyId)) ?? new List<BranchItem>();
+                var branches = Session.PlanIncludes("Branching")
+                    ? (await ApiClient.GetAsync<List<BranchItem>>(string.Format("tenant/{0}/branches", Session.CompanyId)) ?? new List<BranchItem>())
+                    : new List<BranchItem>();
                 if (this.IsDisposed) return;
                 var brList = new List<BranchItem> { new BranchItem { branchId = 0, branchName = "(Main Bakery)" } };
                 brList.AddRange(branches);

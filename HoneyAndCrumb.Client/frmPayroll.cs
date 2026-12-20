@@ -11,6 +11,7 @@ namespace HoneyAndCrumb.Client
     {
         private List<PayrollDto> _allItems = new List<PayrollDto>();
         private string _searchQuery = string.Empty;
+        private LinkLabel _lnkAddEmployee;
 
         public frmPayroll()
         {
@@ -21,6 +22,23 @@ namespace HoneyAndCrumb.Client
             Theme.StyleSecondaryButton(btnEdit);
             Theme.StyleSecondaryButton(btnViewPayslip);
             Theme.MakeSearchable(cboEmployee);
+
+            // Payroll needs employees, but the full Human Resource screen is a separate (Medium) module.
+            // This link lets any plan with Payroll add the employees it needs.
+            _lnkAddEmployee = new LinkLabel
+            {
+                AutoSize = true,
+                Text = "+ New employee",
+                Font = new Font("Segoe UI", 8.5F, FontStyle.Bold),
+                LinkColor = Theme.WalnutBrown,
+                ActiveLinkColor = Theme.CoffeeBrown,
+                LinkBehavior = LinkBehavior.HoverUnderline,
+                Cursor = Cursors.Hand,
+                Location = new Point(104, 27)
+            };
+            _lnkAddEmployee.LinkClicked += async (s, e) => await AddEmployeeAsync();
+            grpPayroll.Controls.Add(_lnkAddEmployee);
+            _lnkAddEmployee.BringToFront();
 
             cboSchedule.SelectedIndex = 0; // Semi-Monthly
             txtPeriod.Text = DateTime.Today.ToString("yyyy-MM") + " (1st Half)";
@@ -48,8 +66,100 @@ namespace HoneyAndCrumb.Client
                 cboEmployee.DataSource = emps;
                 cboEmployee.DisplayMember = "fullName";
                 cboEmployee.ValueMember = "employeeId";
+
+                if (emps == null || emps.Count == 0)
+                    lblBreakdownText.Text = "No employees yet. Click \"+ New employee\" above to add the first one.";
             }
             catch { }
+        }
+
+        private async Task AddEmployeeAsync()
+        {
+            string name, position;
+            decimal salary;
+            if (!PromptNewEmployee(out name, out position, out salary)) return;
+
+            try
+            {
+                using (UiFeedback.ShowBusy(this, "Saving employee..."))
+                {
+                    await ApiClient.PostAsync<object, object>(
+                        string.Format("tenant/{0}/employees", Session.CompanyId),
+                        new { employeeCode = (string)null, fullName = name, position = position, baseSalary = salary, branchId = (int?)null });
+                }
+
+                await LoadEmployeesDropdownAsync();
+                if (this.IsDisposed) return;
+
+                for (int i = cboEmployee.Items.Count - 1; i >= 0; i--)
+                {
+                    var item = cboEmployee.Items[i] as EmpItem;
+                    if (item != null && item.fullName == name) { cboEmployee.SelectedIndex = i; break; }
+                }
+                lblStatus.ForeColor = Theme.SuccessGreen;
+                lblStatus.Text = "Employee added: " + name;
+            }
+            catch (Exception ex)
+            {
+                if (this.IsDisposed) return;
+                lblStatus.ForeColor = Theme.ErrorCrimson;
+                lblStatus.Text = "Could not add employee: " + ex.Message;
+            }
+        }
+
+        // A small dialog (built in code) asking for the three things Payroll needs about an employee.
+        private bool PromptNewEmployee(out string name, out string position, out decimal salary)
+        {
+            name = null; position = null; salary = 0m;
+            string chosenName = null, chosenPosition = null;
+            decimal chosenSalary = 0m;
+
+            using (var dlg = new Form())
+            {
+                dlg.Text = "New Employee";
+                dlg.FormBorderStyle = FormBorderStyle.FixedDialog;
+                dlg.StartPosition = FormStartPosition.CenterParent;
+                dlg.MaximizeBox = false;
+                dlg.MinimizeBox = false;
+                dlg.ShowInTaskbar = false;
+                dlg.ClientSize = new Size(380, 268);
+                dlg.BackColor = Theme.PearlWhite;
+
+                var lblName = new Label { Text = "Full name", AutoSize = true, Font = Theme.LabelFont, ForeColor = Theme.WalnutBrown, Location = new Point(24, 18) };
+                var txtName = new TextBox { Font = Theme.BodyFont, Location = new Point(24, 38), Size = new Size(332, 26) };
+                var lblPos = new Label { Text = "Position", AutoSize = true, Font = Theme.LabelFont, ForeColor = Theme.WalnutBrown, Location = new Point(24, 76) };
+                var txtPos = new TextBox { Font = Theme.BodyFont, Location = new Point(24, 96), Size = new Size(332, 26) };
+                var lblSal = new Label { Text = "Monthly base salary (₱)", AutoSize = true, Font = Theme.LabelFont, ForeColor = Theme.WalnutBrown, Location = new Point(24, 134) };
+                var txtSal = new TextBox { Font = Theme.BodyFont, Location = new Point(24, 154), Size = new Size(332, 26) };
+                var lblErr = new Label { AutoSize = false, Font = Theme.LabelFont, ForeColor = Theme.ErrorCrimson, Location = new Point(24, 188), Size = new Size(332, 20) };
+                var btnOk = new Button { Text = "Save employee", Location = new Point(24, 216), Size = new Size(160, 38) };
+                var btnCancel = new Button { Text = "Cancel", Location = new Point(196, 216), Size = new Size(160, 38), DialogResult = DialogResult.Cancel };
+                Theme.StylePrimaryButton(btnOk);
+                Theme.StyleSecondaryButton(btnCancel);
+
+                btnOk.Click += (s, e) =>
+                {
+                    string n = txtName.Text.Trim();
+                    string p = txtPos.Text.Trim();
+                    decimal sal;
+                    string raw = txtSal.Text.Replace(",", "").Replace("₱", "").Trim();
+                    if (n.Length == 0 || p.Length == 0) { lblErr.Text = "Please enter the name and the position."; return; }
+                    if (!decimal.TryParse(raw, System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.InvariantCulture, out sal) || sal <= 0m || sal > 1000000m)
+                    { lblErr.Text = "Enter a monthly salary between 1 and 1,000,000."; return; }
+
+                    chosenName = n; chosenPosition = p; chosenSalary = sal;
+                    dlg.DialogResult = DialogResult.OK;
+                };
+
+                dlg.AcceptButton = btnOk;
+                dlg.CancelButton = btnCancel;
+                dlg.Controls.AddRange(new Control[] { lblName, txtName, lblPos, txtPos, lblSal, txtSal, lblErr, btnOk, btnCancel });
+
+                if (dlg.ShowDialog(this) != DialogResult.OK) return false;
+            }
+
+            name = chosenName; position = chosenPosition; salary = chosenSalary;
+            return true;
         }
 
         private void cboEmployee_SelectedIndexChanged(object sender, EventArgs e)
@@ -194,7 +304,9 @@ namespace HoneyAndCrumb.Client
             if (!(cboEmployee.SelectedItem is EmpItem emp) || string.IsNullOrWhiteSpace(txtPeriod.Text))
             {
                 lblStatus.ForeColor = Theme.ErrorCrimson;
-                lblStatus.Text = "Select an employee and enter a Pay Period.";
+                lblStatus.Text = cboEmployee.Items.Count == 0
+                    ? "Add an employee first (click \"+ New employee\")."
+                    : "Select an employee and enter a Pay Period.";
                 return;
             }
 

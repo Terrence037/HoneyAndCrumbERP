@@ -111,6 +111,7 @@ public class OrdersController : ControllerBase
                 x.OrderNumber,
                 x.CustomerId,
                 CustomerName = x.Customer.CustomerName,
+                BranchId = x.BranchId,
                 BranchName = x.Branch != null ? x.Branch.BranchName : "(Main)",
                 x.OrderDate,
                 x.TotalAmount,
@@ -503,7 +504,8 @@ public class OrdersController : ControllerBase
 
         var (vatable, vat) = ComputePhVat(newTotal);
         order.CustomerId = req.CustomerId;
-        order.BranchId = req.BranchId;
+        // Keep the order's branch unless a different one is explicitly given (an edit must never wipe it).
+        if (req.BranchId.HasValue) order.BranchId = req.BranchId;
         order.TotalAmount = newTotal;
         order.VatableSales = vatable;
         order.VatAmount = vat;
