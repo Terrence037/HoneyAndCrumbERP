@@ -83,6 +83,15 @@ Demo logins (password `Demo1234`, or set `Seed:Demo:Password`; the Owner and Man
 
 If no Super Admin exists, `superadmin` is created with the same password. Do not use this seeder or the demo password anywhere except a development machine.
 
+### Using this project next to other copies on the same computer
+
+By default this project uses the databases `HoneyCrumbMaster` and `HoneyCrumbTenantA/B/C` and the port 7247. If other copies of the project already live on the machine, give this copy its own names so nothing is shared:
+
+1. Clone into a **new** folder.
+2. Copy `ERP.api/appsettings.Local.example.json` to `ERP.api/appsettings.Local.json` (it is git-ignored, so it stays on that copy only). It makes this copy use `HCDemoMaster` and `HCDemoTenantA/B/C`. Pick other names if those already exist.
+3. Run the demo seeder. It prints exactly which databases it will create or drop and asks you to type the Master database name before it drops anything. If it lists a database you do not recognise as this copy's, answer with anything else to cancel.
+4. Two copies cannot run their API at the same time on the same port. To run both, add `"Urls": "https://localhost:7300"` to this copy's `appsettings.Local.json` and set the Windows environment variable `HONEYCRUMB_API_URL` to `https://localhost:7300/` before starting the desktop app.
+
 ### Creating or resetting the Super Admin
 
 If you do not have a Super Admin account (or forgot its password), the API can create one on startup. Keep the values out of git by using user-secrets (run these in the `ERP.api` folder):

@@ -43,7 +43,18 @@ namespace HoneyAndCrumb.Client
         private static readonly bool CloudEnabled = false;
 
         private static readonly Uri CloudUri = new Uri("http://honeycrumb.runasp.net/");
-        private static readonly Uri LocalUri = new Uri("https://localhost:7247/");
+        private static readonly Uri LocalUri = ResolveLocalUri();
+
+        // Defaults to https://localhost:7247/. Set the environment variable HONEYCRUMB_API_URL to use another address
+        // (for example when another copy of the project already uses that port).
+        private static Uri ResolveLocalUri()
+        {
+            string custom = Environment.GetEnvironmentVariable("HONEYCRUMB_API_URL");
+            Uri parsed;
+            if (!string.IsNullOrWhiteSpace(custom) && Uri.TryCreate(custom.Trim(), UriKind.Absolute, out parsed))
+                return parsed;
+            return new Uri("https://localhost:7247/");
+        }
 
         /// <summary>True when all data lives in the local database and no cloud sync happens.</summary>
         public static bool IsLocalOnly { get { return !CloudEnabled; } }

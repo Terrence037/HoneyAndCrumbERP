@@ -372,3 +372,6 @@ secrets.json
 
 # Tools that should not live in the repo
 nuget.exe
+
+# Per-copy local overrides (database names, port)
+appsettings.Local.json

@@ -9,6 +9,10 @@ using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// Optional per-copy overrides (database names, port...). Git-ignored, so each copy of the project
+// on a machine can have its own settings without affecting the others.
+builder.Configuration.AddJsonFile("appsettings.Local.json", optional: true, reloadOnChange: true);
+
 builder.Services.AddDbContext<MasterErpDbContext>(options =>
     options.UseSqlServer(
         builder.Configuration.GetConnectionString("MasterErp"),
@@ -72,10 +76,11 @@ using (var seedScope = app.Services.CreateScope())
 // One-off command: rebuild the three demo client databases, then exit (no web server is started).
 //   dotnet run --launch-profile https -- --seed-demo          (drop and rebuild)
 //   dotnet run --launch-profile https -- --seed-demo --no-reset  (only fill databases that are empty)
+//   add --yes to skip the confirmation question
 if (args.Contains("--seed-demo"))
 {
     var seeded = await DemoDataSeeder.RunAsync(
-        app.Services, app.Configuration, app.Environment, app.Logger, reset: !args.Contains("--no-reset"));
+        app.Services, app.Configuration, app.Environment, app.Logger, reset: !args.Contains("--no-reset"), assumeYes: args.Contains("--yes"));
     Environment.ExitCode = seeded ? 0 : 1;
     return;
 }

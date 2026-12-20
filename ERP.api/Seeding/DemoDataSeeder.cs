@@ -3,7 +3,9 @@ using ERP.domain.entities;
 using ERP.infrastructure.data;
 using ERP.infrastructure.services;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
+using System.Text.RegularExpressions;
 
 namespace ERP.api.Seeding;
 
@@ -13,20 +15,21 @@ namespace ERP.api.Seeding;
 /// pseudo-random sequence), so running it on any machine produces the same data.
 ///
 /// Run it from the ERP.api folder:   dotnet run --launch-profile https -- --seed-demo
-/// It only runs in the Development environment, and it only ever touches the databases linked to the
-/// companies COMP-A, COMP-B and COMP-C (their names must start with "HoneyCrumb").
+/// It only runs in the Development environment. It shows exactly which databases it will touch and asks
+/// for confirmation first. Tenant databases are named {prefix}TenantA/B/C (prefix: Seed:Demo:DatabasePrefix,
+/// default "HoneyCrumb"); the Master database is whatever ConnectionStrings:MasterErp points to.
 /// </summary>
 public static class DemoDataSeeder
 {
     private sealed record ClientSpec(
-        string Code, string Name, string Plan, string Letter, string DefaultDb, string CredentialKey,
+        string Code, string Name, string Plan, string Letter, string CredentialKey,
         int OrderCount, uint Seed, string OwnerName, string ManagerName, string StaffName);
 
     private static readonly ClientSpec[] Clients =
     {
-        new("COMP-A", "Honey & Crumb Tenant A", "Micro",  "a", "HoneyCrumbTenantA", "TenantA", 55, 1101u, "Maria Santos",   "Carlo Mendoza", "Liza Ramos"),
-        new("COMP-B", "Honey & Crumb Tenant B", "Small",  "b", "HoneyCrumbTenantB", "TenantB", 62, 2202u, "Jose Dela Cruz", "Anna Bautista", "Rene Garcia"),
-        new("COMP-C", "Honey & Crumb Tenant C", "Medium", "c", "HoneyCrumbTenantC", "TenantC", 72, 3303u, "Rosa Villanueva", "Mark Aguilar", "Joy Fernandez"),
+        new("COMP-A", "Honey & Crumb Tenant A", "Micro",  "a", "TenantA", 55, 1101u, "Maria Santos",   "Carlo Mendoza", "Liza Ramos"),
+        new("COMP-B", "Honey & Crumb Tenant B", "Small",  "b", "TenantB", 62, 2202u, "Jose Dela Cruz", "Anna Bautista", "Rene Garcia"),
+        new("COMP-C", "Honey & Crumb Tenant C", "Medium", "c", "TenantC", 72, 3303u, "Rosa Villanueva", "Mark Aguilar", "Joy Fernandez"),
     };
 
     // A fixed calendar so every machine gets identical dates (Oct 1 - Dec 17, 2026).
@@ -165,7 +168,7 @@ public static class DemoDataSeeder
     // ---------------------------------------------------------------- entry point
 
     public static async Task<bool> RunAsync(
-        IServiceProvider services, IConfiguration config, IHostEnvironment env, ILogger logger, bool reset)
+        IServiceProvider services, IConfiguration config, IHostEnvironment env, ILogger logger, bool reset, bool assumeYes)
     {
         if (!env.IsDevelopment())
         {
@@ -186,13 +189,66 @@ public static class DemoDataSeeder
             var serverName = config["Seed:Demo:ServerName"];
             if (string.IsNullOrWhiteSpace(serverName)) serverName = @"(localdb)\mssqllocaldb";
 
+            var prefix = config["Seed:Demo:DatabasePrefix"];
+            if (string.IsNullOrWhiteSpace(prefix)) prefix = "HoneyCrumb";
+            prefix = prefix.Trim();
+            if (!Regex.IsMatch(prefix, "^[A-Za-z][A-Za-z0-9_]{1,40}$"))
+            {
+                logger.LogError("Seed:Demo:DatabasePrefix must be letters, digits or underscores (2-41 characters, starting with a letter).");
+                return false;
+            }
+
+            var masterConnection = config.GetConnectionString("MasterErp");
+            if (string.IsNullOrWhiteSpace(masterConnection))
+            {
+                logger.LogError("ConnectionStrings:MasterErp is not configured.");
+                return false;
+            }
+
+            var masterBuilder = new SqlConnectionStringBuilder(masterConnection);
+            var tenantDbNames = Clients.ToDictionary(c => c.Code, c => TenantDbName(prefix, c));
+            if (tenantDbNames.Values.Any(n => string.Equals(n, masterBuilder.InitialCatalog, StringComparison.OrdinalIgnoreCase)))
+            {
+                logger.LogError("A tenant database name equals the Master database name ({Name}). Choose a different Seed:Demo:DatabasePrefix.", masterBuilder.InitialCatalog);
+                return false;
+            }
+
+            // Show exactly what will be touched, and ask before anything is dropped.
+            var existing = await ExistingDatabasesAsync(masterConnection, tenantDbNames.Values.Prepend(masterBuilder.InitialCatalog));
+            Console.WriteLine();
+            Console.WriteLine($"SQL Server       : {masterBuilder.DataSource}");
+            Console.WriteLine($"Master database  : {masterBuilder.InitialCatalog}  " +
+                (existing[masterBuilder.InitialCatalog]
+                    ? "(exists: companies COMP-A/B/C and their users will be reset)"
+                    : "(will be created)"));
+            foreach (var spec in Clients)
+            {
+                var name = tenantDbNames[spec.Code];
+                Console.WriteLine($"Tenant database  : {name}  " +
+                    (existing[name]
+                        ? (reset ? "(EXISTS: will be DROPPED and recreated)" : "(exists: kept, only filled if empty)")
+                        : "(will be created)"));
+            }
+            Console.WriteLine();
+
+            if (reset && !assumeYes)
+            {
+                Console.Write($"To continue, type the Master database name ({masterBuilder.InitialCatalog}); anything else cancels: ");
+                var typed = Console.ReadLine();
+                if (!string.Equals(typed?.Trim(), masterBuilder.InitialCatalog, StringComparison.OrdinalIgnoreCase))
+                {
+                    logger.LogWarning("Cancelled. Nothing was changed.");
+                    return false;
+                }
+            }
+
             logger.LogInformation("Preparing the Master database...");
             await master.Database.MigrateAsync();
 
             await EnsureSuperAdminAsync(users, password, logger);
 
             foreach (var spec in Clients)
-                await SeedClientAsync(spec, master, users, tenantFactory, password, serverName, reset, logger);
+                await SeedClientAsync(spec, tenantDbNames[spec.Code], master, users, tenantFactory, password, serverName, reset, logger);
 
             logger.LogInformation("Demo data is ready. Sign in with company code COMP-A / COMP-B / COMP-C.");
             return true;
@@ -202,6 +258,26 @@ public static class DemoDataSeeder
             logger.LogError(ex, "Demo seeding failed.");
             return false;
         }
+    }
+
+    private static string TenantDbName(string prefix, ClientSpec spec) => $"{prefix}Tenant{spec.Letter.ToUpperInvariant()}";
+
+    private static async Task<Dictionary<string, bool>> ExistingDatabasesAsync(string masterConnectionString, IEnumerable<string> names)
+    {
+        var systemConnection = new SqlConnectionStringBuilder(masterConnectionString) { InitialCatalog = "master" };
+        var result = new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase);
+
+        await using var connection = new SqlConnection(systemConnection.ConnectionString);
+        await connection.OpenAsync();
+        foreach (var name in names)
+        {
+            using var command = connection.CreateCommand();
+            command.CommandText = "SELECT DB_ID(@name)";
+            command.Parameters.AddWithValue("@name", name);
+            var value = await command.ExecuteScalarAsync();
+            result[name] = value is not null && value != DBNull.Value;
+        }
+        return result;
     }
 
     private static async Task EnsureSuperAdminAsync(UserManager<ApplicationUser> users, string password, ILogger logger)
@@ -217,7 +293,7 @@ public static class DemoDataSeeder
     // ---------------------------------------------------------------- one client
 
     private static async Task SeedClientAsync(
-        ClientSpec spec, MasterErpDbContext master, UserManager<ApplicationUser> users,
+        ClientSpec spec, string dbName, MasterErpDbContext master, UserManager<ApplicationUser> users,
         ITenantDbContextFactory tenantFactory, string password, string serverName, bool reset, ILogger logger)
     {
         logger.LogInformation("--- {Code} ({Plan}) ---", spec.Code, spec.Plan);
@@ -246,7 +322,7 @@ public static class DemoDataSeeder
             {
                 CompanyId = company.CompanyId,
                 ServerName = serverName,
-                DatabaseName = spec.DefaultDb,
+                DatabaseName = dbName,
                 CredentialKey = spec.CredentialKey,
                 IsActive = true
             };
@@ -254,14 +330,12 @@ public static class DemoDataSeeder
         }
         else
         {
+            // Point the company at exactly the database that was shown in the confirmation.
+            link.ServerName = serverName;
+            link.DatabaseName = dbName;
             link.IsActive = true;
             if (string.IsNullOrWhiteSpace(link.CredentialKey)) link.CredentialKey = spec.CredentialKey;
         }
-
-        // Safety: only ever drop a database that is clearly one of ours.
-        if (!link.DatabaseName.StartsWith("HoneyCrumb", StringComparison.OrdinalIgnoreCase))
-            throw new InvalidOperationException(
-                $"Refusing to touch database '{link.DatabaseName}' for {spec.Code}: its name does not start with 'HoneyCrumb'.");
         await master.SaveChangesAsync();
 
         // 3. Tenant database
